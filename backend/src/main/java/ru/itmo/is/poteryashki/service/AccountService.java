@@ -59,8 +59,9 @@ public class AccountService {
     }
     public void reviewProfile(long moderator,long verification,boolean approve,String reason) {
         access.moderator(moderator);
-        int n=store.update("update lf_verifications set state=?,reviewer_id=?,reason=?,reviewed_at=clock_timestamp() where id=? and state='pending'",
-                approve?"approved":"rejected",moderator,reason,verification);
+        // Moderator identity comes from lf.actor_id (set by access.moderator) and is kept in the audit record below.
+        int n=store.update("update lf_verifications set state=?,reason=?,reviewed_at=clock_timestamp() where id=? and state='pending'",
+                approve?"approved":"rejected",reason,verification);
         require(n==1,"Pending verification required");
         access.record(moderator,"profile.reviewed","lf_verifications",verification,reason==null?"Профиль одобрен":reason);
         store.update("insert into lf_notifications(user_id,kind,body) select user_id,'profile.reviewed',? from lf_verifications where id=?",approve?"Профиль одобрен":("Профиль отклонён: "+reason),verification);

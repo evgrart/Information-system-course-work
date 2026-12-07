@@ -13,14 +13,8 @@ public class ReturnService {
     private final DatabaseFunctions functions;
     private final AccessPolicy access;
     public long claim(long actor,long listing,String evidence) {
-        access.actor(actor,true);
         require(evidence!=null && !evidence.isBlank(),"Evidence required");
-        var row=store.one("select custodian_org_id from lf_listings where id=? for update",listing);
-        require(row.get("custodian_org_id")==null,"Contact the custodian organization");
-        long claim=store.id("insert into lf_claims(listing_id,claimant_id,evidence) values (?,?,?) returning id",listing,actor,evidence);
-        store.update("insert into lf_conversations(claim_id) values (?)",claim);
-        store.update("insert into lf_outbox_events(kind,aggregate_id,payload) values ('claim.created',?,jsonb_build_object('listing_id',?::bigint))",claim,listing);
-        return claim;
+        return functions.openClaim(listing,actor,evidence);
     }
     public long reserve(long finder,long claim) { access.audit(finder);return functions.reserve(claim,finder); }
     public boolean confirm(long actor,long transfer) { access.audit(actor);return functions.confirm(transfer,actor); }

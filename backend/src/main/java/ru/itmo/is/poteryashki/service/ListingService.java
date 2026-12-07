@@ -41,11 +41,7 @@ public class ListingService {
         store.update("update lf_listings set state='pending',moderator_id=null,moderated_at=null where id=?",listing);
     }
     public void moderate(long moderator,long listing,boolean approve) {
-        access.moderator(moderator);
-        var row=store.one("select author_id,state from lf_listings where id=? for update",listing);
-        require(owner(row,"author_id")!=moderator && row.get("state").equals("pending"),"Independent pending review required");
-        store.update("update lf_listings set state=?,moderator_id=?,moderated_at=clock_timestamp() where id=?",approve?"published":"rejected",moderator,listing);
-        store.update("insert into lf_outbox_events(kind,aggregate_id,payload) values ('listing.reviewed',?,jsonb_build_object('approved',?::boolean))",listing,approve);
+        functions.reviewListing(listing,moderator,approve);
     }
     public void archive(long actor,long listing) {
         access.actor(actor,false);var row=owned(actor,listing);

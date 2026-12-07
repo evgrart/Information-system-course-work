@@ -24,7 +24,12 @@ SELECT pg_temp.expect_error('03. Роль вне справочника',$q$INSE
 SELECT pg_temp.expect_error('04. Не модератор',$q$SELECT lf_assert_moderator(3)$q$);
 SELECT pg_temp.expect_error('05. Заблокированный профиль',$q$SELECT lf_assert_user(7)$q$);
 SELECT pg_temp.expect_error('06. Ожидающий проверки',$q$SELECT lf_assert_user(6)$q$);
-SELECT pg_temp.expect_error('07. Самопроверка профиля',$q$UPDATE lf_verifications SET state='approved',reviewer_id=6,reviewed_at=clock_timestamp() WHERE user_id=6$q$);
+INSERT INTO lf_verifications(user_id) VALUES (1);
+SELECT set_config('lf.actor_id','1',true);
+SELECT pg_temp.expect_error('07. Самопроверка профиля',$q$UPDATE lf_verifications SET state='approved',reviewed_at=clock_timestamp() WHERE user_id=1$q$);
+SELECT set_config('lf.actor_id','3',true);
+SELECT pg_temp.expect_error('07a. Решение не модератора',$q$UPDATE lf_verifications SET state='approved',reviewed_at=clock_timestamp() WHERE user_id=6$q$);
+SELECT set_config('lf.actor_id','',true);
 SELECT pg_temp.expect_error('08. Подмена суммы заказа',$q$INSERT INTO lf_payment_orders(user_id,tariff_id,request_key,amount,duration_days) VALUES (3,1,'30000000-0000-0000-0000-000000000001',1,30)$q$);
 SELECT pg_temp.expect_error('09. Неверная сумма callback',$q$SELECT lf_activate_subscription(1,'demo-payment-1',1)$q$);
 SELECT pg_temp.expect_error('10. Повтор события для другого заказа',$q$SELECT lf_activate_subscription(2,'demo-payment-1',149)$q$);
@@ -67,8 +72,12 @@ DO $$ DECLARE v_id bigint; BEGIN
   RAISE EXCEPTION 'NaN ошибочно принят в качестве суммы' USING ERRCODE='XX000';
  EXCEPTION WHEN SQLSTATE 'P0001' THEN NULL;
  END;
- INSERT INTO lf_claims(listing_id,claimant_id,evidence) VALUES (2,4,'Особый признак наушников');
- IF (SELECT state FROM lf_auctions WHERE id=1)<>'suspended' THEN RAISE EXCEPTION 'Аукцион не приостановлен'; END IF;
+ PERFORM lf_open_claim(2,4,'Особый признак наушников');
+ IF (SELECT state FROM lf_auctions WHERE id=1)<>'suspended'
+    OR NOT EXISTS (SELECT 1 FROM lf_audit_entries WHERE actor_id=4 AND entity_table='lf_auctions'
+                   AND entity_id=1 AND details->>'state'='suspended') THEN
+   RAISE EXCEPTION 'Аукцион не приостановлен или отсутствует автор действия';
+ END IF;
  INSERT INTO lf_test_results VALUES ('32. Обращение владельца приостанавливает торги','PASS');
 END $$;
 SELECT pg_temp.expect_error('33. Ставка после обращения владельца',$q$SELECT lf_place_bid(1,5,1300,'30000000-0000-0000-0000-000000000033')$q$);
@@ -78,7 +87,6 @@ DO $$ DECLARE v_transfer bigint; BEGIN
  INSERT INTO lf_test_results VALUES ('34. Согласование возврата','PASS');
  PERFORM pg_temp.expect_error('35. Второй резерв',$q$SELECT lf_reserve_found(2,3)$q$);
  PERFORM pg_temp.expect_error('36. Чужое подтверждение',format('SELECT lf_confirm_transfer(%s,5)',v_transfer));
- -- Истёкшая подписка не мешает закончить уже согласованный возврат.
  UPDATE lf_subscriptions SET starts_at=starts_at-interval '60 days',ends_at=ends_at-interval '60 days' WHERE user_id=4;
  PERFORM pg_temp.expect_error('37. Новая операция после окончания подписки',$q$SELECT lf_assert_user(4)$q$);
  IF lf_confirm_transfer(v_transfer,3) THEN RAISE EXCEPTION 'Одного подтверждения недостаточно'; END IF;
@@ -132,8 +140,101 @@ DO $$ DECLARE v_claim bigint; v_transfer bigint; BEGIN
 END $$;
 SELECT pg_temp.expect_error('49. Повтор одноразового токена',$q$SELECT lf_consume_token(repeat('b',64),'email_confirm')$q$);
 SELECT pg_temp.expect_error('50. Изменение завершённой передачи',$q$UPDATE lf_transfers SET owner_confirmed_at=NULL WHERE id=1$q$);
+-- UC-02. Независимое решение и появление карточки в результатах поиска.
+DO $$
+DECLARE v_listing bigint;
+BEGIN
+ INSERT INTO lf_listings(author_id,category_id,location_id,kind,title,description,event_at,state)
+ VALUES (3,1,1,'found','Клетчатый плед','Плед на скамейке',clock_timestamp(),'pending')
+ RETURNING id INTO v_listing;
+ PERFORM pg_temp.expect_error('51. Отклонение объявления без роли',
+   format('UPDATE lf_listings SET state=%L,moderator_id=4,moderated_at=clock_timestamp() WHERE id=%s','rejected',v_listing));
+ PERFORM lf_review_listing(v_listing,1,false);
+ IF (SELECT state FROM lf_listings WHERE id=v_listing) <> 'rejected'
+    OR EXISTS (SELECT 1 FROM lf_search_listings('плед') WHERE id=v_listing) THEN
+   RAISE EXCEPTION 'Отклонённая карточка видна в поиске или не записано решение';
+ END IF;
+ UPDATE lf_listings SET state='pending',moderator_id=NULL,moderated_at=NULL WHERE id=v_listing;
+ PERFORM lf_review_listing(v_listing,1,true);
+ IF NOT EXISTS (SELECT 1 FROM lf_search_listings('плед') WHERE id=v_listing)
+    OR NOT EXISTS (SELECT 1 FROM lf_audit_entries WHERE entity_table='lf_listings' AND entity_id=v_listing
+                   AND actor_id=1 AND details->>'state'='published')
+    OR (SELECT count(*) FROM lf_outbox_events WHERE kind='listing.reviewed' AND aggregate_id=v_listing) <> 2 THEN
+   RAISE EXCEPTION 'Публикация, аудит или очередь уведомлений не обновились';
+ END IF;
+ INSERT INTO lf_test_results VALUES ('52. UC-02 — отклонение и повторная публикация','PASS');
+ PERFORM pg_temp.expect_error('53. Повтор решения по опубликованной карточке',
+   format('SELECT lf_review_listing(%s,1,true)',v_listing),'42501');
+END $$;
+
+-- UC-03 A2. Запрет действует даже при прямой вставке в таблицу заявок.
+SELECT pg_temp.expect_error('54. Личная заявка на находку у метро',
+ $q$INSERT INTO lf_claims(listing_id,claimant_id,evidence) VALUES (3,4,'Описание сумки')$q$,'42501');
+DO $$
+DECLARE v_listing bigint; v_claim bigint;
+BEGIN
+ INSERT INTO lf_listings(author_id,category_id,location_id,kind,title,description,event_at,state,moderator_id,moderated_at)
+ VALUES (3,1,1,'found','Рукавица','Синяя вязаная рукавица',clock_timestamp(),'published',1,clock_timestamp())
+ RETURNING id INTO v_listing;
+ v_claim:=lf_open_claim(v_listing,4,'Инициалы на внутренней стороне');
+ IF NOT EXISTS (SELECT 1 FROM lf_conversations WHERE claim_id=v_claim)
+    OR NOT EXISTS (SELECT 1 FROM lf_outbox_events WHERE kind='claim.created' AND aggregate_id=v_claim) THEN
+   RAISE EXCEPTION 'Заявка должна создать диалог и событие уведомления';
+ END IF;
+ INSERT INTO lf_test_results VALUES ('55. UC-03 — заявка с закрытым диалогом','PASS');
+END $$;
+
+-- UC-04. Один ответ по жалобе, с аудитом и уведомлением заявителю.
+DO $$
+DECLARE v_complaint bigint;
+BEGIN
+ INSERT INTO lf_complaints(reporter_id,listing_id,reason)
+ VALUES (4,1,'Уточнить обстоятельства выдачи зонта') RETURNING id INTO v_complaint;
+ PERFORM pg_temp.expect_error('56. Решение по жалобе без роли',
+   format('CALL lf_review_complaint(%s,3,true,%L)',v_complaint,'Решение'));
+ PERFORM pg_temp.expect_error('57. Решение без обоснования',
+   format('CALL lf_review_complaint(%s,1,true,%L)',v_complaint,' '),'23514');
+ CALL lf_review_complaint(v_complaint,1,true,'Материалы передачи проверены');
+ IF NOT EXISTS (SELECT 1 FROM lf_complaints WHERE id=v_complaint AND state='resolved' AND moderator_id=1)
+    OR NOT EXISTS (SELECT 1 FROM lf_audit_entries WHERE action='complaint.reviewed' AND entity_id=v_complaint AND actor_id=1)
+    OR NOT EXISTS (SELECT 1 FROM lf_notifications WHERE user_id=4 AND kind='complaint.reviewed'
+                   AND body LIKE 'Жалоба №'||v_complaint||':%') THEN
+   RAISE EXCEPTION 'Решение, аудит и уведомление должны сохраниться вместе';
+ END IF;
+ INSERT INTO lf_test_results VALUES ('58. UC-04 — закрытие жалобы с уведомлением','PASS');
+ PERFORM pg_temp.expect_error('59. Повтор решения по жалобе',
+   format('CALL lf_review_complaint(%s,2,false,%L)',v_complaint,'Второе решение'));
+ PERFORM pg_temp.expect_error('60. Прямая перезапись закрытой жалобы',
+   format('UPDATE lf_complaints SET resolution=%L WHERE id=%s','Другое решение',v_complaint));
+END $$;
+
+-- UC-05. Ставки проходят через обычный триггер, пакет завершает торги по сроку.
+UPDATE lf_auction_permissions SET state='approved',moderator_id=1,reviewed_at=clock_timestamp()
+ WHERE id=2;
+INSERT INTO lf_auctions(listing_id,seller_id,permission_id,starts_at,ends_at,start_price,bid_step,state)
+VALUES (6,3,2,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '2 seconds',100,10,'active')
+RETURNING id AS test_auction \gset
+SELECT lf_place_bid(:test_auction,4,100,'30000000-0000-0000-0000-000000000061');
+SELECT lf_place_bid(:test_auction,4,110,'30000000-0000-0000-0000-000000000062');
+SELECT pg_sleep(greatest(0,extract(epoch FROM ends_at-clock_timestamp()))+0.01)
+ FROM lf_auctions WHERE id=:test_auction;
+CALL lf_close_due_auctions(100);
+SELECT set_config('lf.test_auction_id', :'test_auction', true);
+DO $$
+DECLARE v_auction bigint := current_setting('lf.test_auction_id')::bigint; v_winner bigint;
+BEGIN
+ SELECT id INTO STRICT v_winner FROM lf_bids WHERE auction_id=v_auction AND amount=110;
+ IF lf_finalize_auction(v_auction) IS DISTINCT FROM v_winner OR NOT EXISTS (
+   SELECT 1 FROM lf_auctions a JOIN lf_claims c ON c.auction_id=a.id
+   JOIN lf_conversations d ON d.claim_id=c.id JOIN lf_transfers t ON t.claim_id=c.id
+   WHERE a.id=v_auction AND a.state='finished' AND a.winner_bid_id=v_winner AND c.claimant_id=4
+ ) THEN
+   RAISE EXCEPTION 'Должна существовать одна передача по наибольшей ставке';
+ END IF;
+ INSERT INTO lf_test_results VALUES ('61. UC-05 — победитель и одна передача при повторе','PASS');
+END $$;
+
 SET CONSTRAINTS ALL IMMEDIATE;
 SELECT * FROM lf_test_results ORDER BY name;
 SELECT count(*) AS passed FROM lf_test_results;
 ROLLBACK;
--- Проверки не изменяют учебный набор; последовательности могут получить пропуски.

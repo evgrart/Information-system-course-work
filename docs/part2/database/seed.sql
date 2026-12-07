@@ -6,7 +6,6 @@
 BEGIN;
 SET LOCAL search_path TO :"schema", pg_catalog;
 INSERT INTO lf_roles VALUES ('user','Пользователь'),('moderator','Модератор'),('admin','Администратор');
--- Синтетические аккаунты: домен .invalid, не реальные адреса и не рабочие пароли.
 INSERT INTO lf_users(id,email,display_name,password_hash,state,email_confirmed_at) VALUES
  (1,'moderator@example.invalid','Модератор','$2b$12$W6ySVS7b1LxOvHQsdCyleuvt0an0BnLaTgoOA/D.r0A//b/MeczU6','verified',clock_timestamp()),
  (2,'admin@example.invalid','Администратор','$2b$12$W6ySVS7b1LxOvHQsdCyleuvt0an0BnLaTgoOA/D.r0A//b/MeczU6','verified',clock_timestamp()),
@@ -62,7 +61,6 @@ INSERT INTO lf_auctions(id,listing_id,seller_id,permission_id,starts_at,ends_at,
  (1,2,3,1,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '1 day',1000,100,'active');
 SELECT lf_place_bid(1,4,1000,'20000000-0000-0000-0000-000000000001');
 SELECT lf_place_bid(1,5,1100,'20000000-0000-0000-0000-000000000002');
--- Явные идентификаторы нужны для воспроизводимой демонстрации. Синхронизируем последовательности.
 DO $$ DECLARE r record; BEGIN
  FOR r IN SELECT table_name FROM information_schema.columns WHERE table_schema=current_schema()
    AND column_name='id' AND table_name LIKE 'lf\_%' ESCAPE '\' AND is_identity='YES' LOOP

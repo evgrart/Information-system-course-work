@@ -58,8 +58,8 @@ final class Verification {
         var log = new StringBuilder();
         try (var remote = new Remote(); var fixture = new Fixture(remote, root, "lfcheck_")) {
             String result = fixture.file("test");
-            require(result.contains("50") && result.contains("ROLLBACK"), "Missing integrity results");
-            pass(log, "50 PostgreSQL integrity checks");
+            require(result.lines().anyMatch(line -> line.strip().equals("62")) && result.contains("ROLLBACK"), "Missing integrity results");
+            pass(log, "62 PostgreSQL integrity checks");
             var race = race(fixture,
                     "BEGIN; SELECT 1 FROM lf_listings WHERE id=1 FOR UPDATE; SELECT pg_sleep(0.7); SELECT lf_reserve_found(1,3); COMMIT;",
                     "BEGIN; SELECT lf_reserve_found(2,3); COMMIT;");

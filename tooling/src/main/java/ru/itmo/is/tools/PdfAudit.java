@@ -13,7 +13,7 @@ final class PdfAudit {
     static void run(Path root) throws Exception {
         Path previews = root.resolve(".tools/previews"); Files.createDirectories(previews);
         var log = new StringBuilder();
-        for (String name : List.of("part1", "part1-2", "part3", "part1-3","part4","part1-4")) {
+        for (String name : List.of("part1", "part2", "part3", "part4")) {
             try (var pdf = Loader.loadPDF(root.resolve("docs/" + name + "/report.pdf").toFile())) {
                 var stripper = new BoundsStripper(); var pages = new ArrayList<String>();
                 for (int i = 1; i <= pdf.getNumberOfPages(); i++) {
@@ -26,7 +26,8 @@ final class PdfAudit {
                 int bookmarks = 0;
                 for (var entry : outline.children()) {
                     int index = pdf.getPages().indexOf(entry.findDestinationPage(pdf));
-                    Verification.require(index >= 2 && normalize(pages.get(index)).contains(normalize(entry.getTitle())), "Bookmark destination mismatch: " + entry.getTitle()); bookmarks++;
+                    String heading = normalize(entry.getTitle()).replaceFirst("^\\d+(?:\\.\\d+)*\\.?\\s+", "");
+                    Verification.require(index >= 2 && normalize(pages.get(index)).contains(heading), "Bookmark destination mismatch: " + entry.getTitle()); bookmarks++;
                 }
                 Verification.require(bookmarks >= 5, "Incomplete bookmarks");
                 var renderer = new PDFRenderer(pdf);

@@ -1,0 +1,256 @@
+@startuml er_logical
+' Логическая модель данных «Потеряшки» (этапы 1–2).
+' Построена на основе единой ER-модели er_full.puml, но без деталей реализации:
+' нет типов данных, суррогатных идентификаторов, внешних ключей и ассоциативных таблиц.
+' Связи названы по смыслу предметной области, показаны только их мощности.
+!pragma layout smetana
+hide circle
+hide empty members
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor White
+  BorderColor #444444
+  ArrowColor #333333
+}
+skinparam package {
+  BorderColor #888888
+  FontStyle bold
+}
+
+package "Аккаунты и доступ" #F3F7FD {
+  entity "Пользователь" as users {
+    электронная почта
+    отображаемое имя
+    пароль
+    текущий статус: ожидает, проверен, заблокирован
+    дата подтверждения почты
+    дата регистрации
+  }
+  entity "Роль" as roles {
+    код роли
+    название
+  }
+  entity "Заявка на проверку профиля" as verifications {
+    решение: на рассмотрении, одобрена, отклонена
+    причина отказа
+    дата подачи
+    дата рассмотрения
+  }
+  entity "Одноразовый токен" as verification_tokens {
+    назначение: подтверждение почты, сброс пароля
+    срок действия
+    дата использования
+  }
+  entity "Сеанс входа" as refresh_tokens {
+    срок действия
+    дата отзыва
+  }
+}
+
+package "Подписка и оплата" #FDF8EE {
+  entity "Тариф" as tariffs {
+    название
+    стоимость
+    длительность
+    доступность
+  }
+  entity "Заказ оплаты" as payment_orders {
+    стоимость
+    длительность
+    валюта
+    статус оплаты
+    дата создания
+    дата оплаты
+  }
+  entity "Платёжное событие" as payment_events {
+    сумма
+    валюта
+    дата получения
+  }
+  entity "Период подписки" as subscriptions {
+    начало
+    окончание
+  }
+}
+
+package "Объявления и справочники" #EEF8F0 {
+  entity "Организация" as organizations {
+    название
+    телефон
+    адрес
+    порядок обращения
+    источник сведений
+    дата проверки сведений
+  }
+  entity "Место" as locations {
+    город
+    описание места
+    координаты
+    станция метро
+  }
+  entity "Категория" as categories {
+    название
+    допустимость продажи
+  }
+  entity "Объявление" as listings {
+    тип: потеря или находка
+    заголовок
+    описание
+    время события
+    статус
+    дата сдачи в организацию
+    дата модерации
+    дата создания
+  }
+  entity "Изображение" as listing_images {
+    файл
+    формат
+    размер
+    порядковый номер
+  }
+  entity "Контрольный признак" as private_attributes {
+    название признака
+    значение
+  }
+}
+
+package "Возврат и обращения" #FBEFF2 {
+  entity "Заявка на передачу" as claims {
+    доказательство владения
+    статус
+    дата подачи
+  }
+  entity "Диалог" as conversations {
+    дата создания
+  }
+  entity "Сообщение" as messages {
+    текст
+    дата отправки
+  }
+  entity "Передача вещи" as transfers {
+    подтверждение нашедшего
+    подтверждение владельца
+    причина решения модератора
+    дата завершения
+  }
+  entity "Жалоба" as complaints {
+    причина
+    статус
+    решение
+    дата подачи
+  }
+}
+
+package "Аукционы" #F4F0FB {
+  entity "Допуск к продаже" as auction_permissions {
+    основание
+    подтверждающий документ
+    статус
+    причина решения
+    дата рассмотрения
+  }
+  entity "Аукцион" as auctions {
+    начало торгов
+    окончание торгов
+    стартовая цена
+    шаг ставки
+    статус
+    дата закрытия
+  }
+  entity "Ставка" as bids {
+    сумма
+    время ставки
+  }
+}
+
+package "Уведомления, доставка и аудит" #F2F2F2 {
+  entity "Уведомление" as notifications {
+    вид
+    текст
+    дата прочтения
+    дата создания
+  }
+  entity "Событие доставки" as outbox_events {
+    вид события
+    объект события
+    содержимое
+    число попыток
+    время следующей попытки
+    дата доставки
+  }
+  entity "Запись аудита" as audit_entries {
+    действие
+    изменённый объект
+    подробности
+    дата
+  }
+}
+
+' ===== Аккаунты и доступ =====
+users }o--o{ roles : имеет
+users ||--o{ verifications : подаёт
+users ||--o{ verification_tokens : получает
+users ||--o{ refresh_tokens : открывает
+verification_tokens |o..o{ refresh_tokens : "сброс пароля\nзавершает"
+users |o--o{ audit_entries : выполняет
+
+' ===== Подписка и оплата =====
+users ||--o{ payment_orders : оформляет
+tariffs ||--o{ payment_orders : определяет условия
+payment_orders ||--o{ payment_events : подтверждается
+payment_orders ||--o| subscriptions : даёт
+users ||--o{ subscriptions : владеет
+users ||--o{ notifications : получает
+
+' ===== Объявления =====
+organizations |o--o{ locations : обслуживает
+users ||--o{ listings : публикует
+users |o--o{ listings : модерирует
+categories ||--o{ listings : классифицирует
+locations ||--o{ listings : место события
+organizations |o--o{ listings : хранит находку
+listings ||--o{ listing_images : иллюстрируется
+listings ||--o{ private_attributes : проверяется по
+
+' ===== Возврат и обращения =====
+listings ||--o{ claims : запрашивается
+users ||--o{ claims : подаёт
+claims ||--o| conversations : обсуждается в
+conversations ||--o{ messages : содержит
+users ||--o{ messages : пишет
+claims ||--o| transfers : завершается
+users |o--o{ transfers : подтверждает вместо сторон
+users ||--o{ complaints : подаёт
+listings |o--o{ complaints : обжалуется
+users |o--o{ complaints : обжалуется
+users |o--o{ complaints : рассматривает
+auctions |o--o| claims : передаётся победителю
+
+' ===== Аукционы =====
+listings ||--o{ auction_permissions : допускается к продаже
+users ||--o{ auction_permissions : запрашивает
+users |o--o{ auction_permissions : рассматривает
+auction_permissions ||--o{ auctions : разрешает
+listings ||--o{ auctions : продаётся на
+users ||--o{ auctions : продаёт
+auctions ||--o{ bids : принимает
+users ||--o{ bids : делает
+bids |o--o| auctions : побеждает в
+
+legend bottom left
+  <b>Логическая модель</b> - без привязки к СУБД: без типов данных, идентификаторов и внешних ключей
+  ||  - ровно один;  |o - ноль или один;  o{ - ноль или много
+  «Пользователь - Роль» - связь многие ко многим (в ER-модели раскрыта таблицей назначений)
+  «Заявка на проверку профиля» - отдельная сущность, а не только статус пользователя:
+    после отказа пользователь подаёт новую заявку, и у каждой своё решение и причина.
+    Статус пользователя хранит итог, заявки - историю.
+  Пунктир «сброс пароля завершает»: использование токена сброса пароля закрывает все сеансы входа
+    этого пользователя. В ER-модели связь выражена через общего Пользователя, без отдельного ключа.
+  «Событие доставки» относится к любому объекту системы, поэтому не связано с конкретной сущностью
+  Итого: 26 сущностей, 41 связь (одна из них M:N)
+endlegend
+@enduml

@@ -475,13 +475,10 @@ FOREIGN KEY (user_id) REFERENCES lf_users(id).
 | id | bigint | Нет | PK |
 | user_id | bigint | Нет | FK |
 | state | varchar(12) | Нет | — |
-| reviewer_id | bigint | Да | FK |
 | reason | text | Да | — |
 | created_at | timestamptz | Нет | — |
 | reviewed_at | timestamptz | Да | — |
 
 PRIMARY KEY (id).
-
-FOREIGN KEY (reviewer_id) REFERENCES lf_users(id).
 
 FOREIGN KEY (user_id) REFERENCES lf_users(id).

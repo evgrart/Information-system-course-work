@@ -267,10 +267,8 @@ erDiagram
         bigint id PK
         bigint user_id FK
         varchar_12 state
-        bigint reviewer_id FK
         text reason
         timestamptz created_at
         timestamptz reviewed_at
     }
-    lf_users |o--o{ lf_verifications : "reviewer_id"
     lf_users ||--o{ lf_verifications : "user_id"

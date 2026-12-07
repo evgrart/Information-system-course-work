@@ -1,4 +1,3 @@
--- Экспорт словаря: psql -X -w -qAt -v schema=s465826 -f database/catalog.sql
 \set ON_ERROR_STOP on
 \if :{?schema}
 \else

@@ -13,7 +13,7 @@ final class DatabaseCommand {
         if (args.size() != 1 || !Set.of("create", "seed", "test", "drop", "explain", "catalog","upgrade_web").contains(args.get(0)))
             throw new IllegalArgumentException("db create|seed|test|drop|explain|catalog");
         var builder = new ProcessBuilder("psql", "-X", "-w", "-v", "ON_ERROR_STOP=1",
-                "-v", "schema=" + schema(), "-f", root.resolve("database/" + args.get(0) + ".sql").toString())
+                "-v", "schema=" + schema(), "-f", root.resolve("docs/part2/database/" + args.get(0) + ".sql").toString())
                 .directory(root.toFile()).inheritIO();
         builder.environment().putIfAbsent("PGHOST", "pg");
         builder.environment().putIfAbsent("PGDATABASE", "studs");

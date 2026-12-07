@@ -12,7 +12,7 @@ public final class CourseTools {
         if (at >= 0) {
             if (at + 1 >= options.size()) throw new IllegalArgumentException("--root requires a directory");
             root = Path.of(options.remove(at + 1)); options.remove(at);
-        } else if (Files.isDirectory(root.resolve("../database"))) root = root.resolve("..");
+        } else if (Files.isDirectory(root.resolve("../docs/part2/database"))) root = root.resolve("..");
         root = root.toAbsolutePath().normalize();
         if (options.isEmpty() || options.get(0).equals("help")) {
             System.out.println("""

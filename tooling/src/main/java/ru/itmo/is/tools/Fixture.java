@@ -15,7 +15,7 @@ final class Fixture implements AutoCloseable {
         if (!Set.of("lfcheck_", "lf3check_").contains(prefix)) throw new IllegalArgumentException("Reserved fixture prefix required");
         if (!count().equals("0")) throw new IllegalStateException("Existing " + prefix + " objects; refusing to adopt or delete them");
         before = remote.sql(schema, fingerprint()); sequencesBefore = remote.sql(schema, sequences());
-        try (var files = Files.list(root.resolve("database"))) { sources = files.filter(p -> p.toString().endsWith(".sql")).sorted().toList(); }
+        try (var files = Files.list(root.resolve("docs/part2/database"))) { sources = files.filter(p -> p.toString().endsWith(".sql")).sorted().toList(); }
         folder = remote.run("mktemp -d /tmp/poteryashki-java-XXXXXX").strip();
         try {
             for (Path source : sources) remote.write(folder + "/" + source.getFileName(), remap(Files.readString(source), prefix).getBytes(StandardCharsets.UTF_8));

@@ -2120,11 +2120,6 @@
     "default" : "'pending'::character varying",
     "nullable" : false
   }, {
-    "name" : "reviewer_id",
-    "type" : "bigint",
-    "default" : null,
-    "nullable" : true
-  }, {
     "name" : "reason",
     "type" : "text",
     "default" : null,
@@ -2143,13 +2138,9 @@
   "constraints" : [ {
     "name" : "lf_verifications_check",
     "type" : "c",
-    "definition" : "CHECK (((((state)::text = 'pending'::text) AND (reviewer_id IS NULL) AND (reviewed_at IS NULL)) OR (((state)::text <> 'pending'::text) AND (reviewer_id IS NOT NULL) AND (reviewed_at IS NOT NULL))))"
+    "definition" : "CHECK ((((state)::text = 'pending'::text) = (reviewed_at IS NULL)))"
   }, {
     "name" : "lf_verifications_check1",
-    "type" : "c",
-    "definition" : "CHECK (((reviewer_id IS NULL) OR (reviewer_id <> user_id)))"
-  }, {
-    "name" : "lf_verifications_check2",
     "type" : "c",
     "definition" : "CHECK ((((state)::text <> 'rejected'::text) OR ((reason IS NOT NULL) AND (length(TRIM(BOTH FROM reason)) > 0))))"
   }, {
@@ -2164,10 +2155,6 @@
     "name" : "lf_verifications_pkey",
     "type" : "p",
     "definition" : "PRIMARY KEY (id)"
-  }, {
-    "name" : "lf_verifications_reviewer_id_fkey",
-    "type" : "f",
-    "definition" : "FOREIGN KEY (reviewer_id) REFERENCES lf_users(id)"
   }, {
     "name" : "lf_verifications_state_check",
     "type" : "c",

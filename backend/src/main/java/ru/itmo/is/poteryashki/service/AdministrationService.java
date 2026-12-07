@@ -12,6 +12,7 @@ import static ru.itmo.is.poteryashki.service.AccessPolicy.*;
 @Service @RequiredArgsConstructor @Transactional
 public class AdministrationService {
     private final SqlStore store;
+    private final DatabaseFunctions functions;
     private final AccessPolicy access;
     public long complain(long actor,Long listing,Long user,String reason) {
         access.actor(actor,false);
@@ -22,14 +23,7 @@ public class AdministrationService {
         return store.id("insert into lf_complaints(reporter_id,listing_id,reported_user_id,reason) values (?,?,?,?) returning id",actor,listing,user,reason);
     }
     public void reviewComplaint(long moderator,long complaint,boolean resolved,String reason) {
-        access.moderator(moderator);
-        var row=store.one("select reporter_id,reported_user_id,listing_id from lf_complaints where id=? and state='pending' for update",complaint);
-        require(owner(row,"reporter_id")!=moderator && !Objects.equals(row.get("reported_user_id"),moderator),"Independent review required");
-        if (row.get("listing_id")!=null) require(!store.exists("select exists(select 1 from lf_listings where id=? and author_id=?)",row.get("listing_id"),moderator),"Independent review required");
-        require(reason!=null && !reason.isBlank(),"Resolution required");
-        store.update("update lf_complaints set state=?,moderator_id=?,resolution=? where id=?",resolved?"resolved":"rejected",moderator,reason,complaint);
-        access.record(moderator,"complaint.reviewed","lf_complaints",complaint,reason);
-        store.update("insert into lf_notifications(user_id,kind,body) values (?,'complaint.reviewed',?)",owner(row,"reporter_id"),"Жалоба №"+complaint+": "+reason);
+        functions.reviewComplaint(complaint,moderator,resolved,reason);
     }
     public void block(long moderator,long user,String reason) {
         access.moderator(moderator);require(moderator!=user,"Cannot block yourself");

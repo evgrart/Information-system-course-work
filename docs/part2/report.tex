@@ -2,7 +2,7 @@
 \usepackage{fontspec}
 \setmainfont{Times New Roman}
 \setsansfont{Arial}
-\setmonofont{Consolas}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}}{\setmonofont{DejaVu Sans Mono}}
 \usepackage{polyglossia}
 \setdefaultlanguage{russian}
 \setotherlanguage{english}
@@ -14,7 +14,7 @@
 \titleformat{\subsection}{\normalfont\fontsize{14}{18}\selectfont\bfseries}{\thesubsection.}{0.6em}{}
 \titlespacing*{\section}{0pt}{0pt}{12pt}
 \titlespacing*{\subsection}{0pt}{14pt}{8pt}
-\usepackage{graphicx}
+\usepackage{graphicx,pdflscape}
 \usepackage{caption}
 \captionsetup{font=small,labelfont=normalfont,labelsep=endash,justification=raggedright,singlelinecheck=false}
 \usepackage{longtable,array,ragged2e}
@@ -35,7 +35,7 @@
 \usepackage{needspace}
 \usepackage{xurl}
 \usepackage[unicode,hidelinks,bookmarksnumbered]{hyperref}
-\hypersetup{pdftitle={ИС «Потеряшки». Этапы 1–2},pdfauthor={Шубин Егор Вячеславович; Евграфов Артём Андреевич}}
+\hypersetup{pdftitle={ИС «Потеряшки». Этап 2},pdfauthor={Шубин Егор Вячеславович; Евграфов Артём Андреевич}}
 \urlstyle{same}
 \setcounter{tocdepth}{2}
 \setlength{\parindent}{12.5mm}
@@ -46,8 +46,6 @@
 \displaywidowpenalty=10000
 \raggedbottom
 
-\usepackage{fvextra}
-\graphicspath{{../part1/}{../part2/}}
 \begin{document}
 \begin{titlepage}
 \begin{center}
@@ -63,7 +61,7 @@
 {\fontsize{16}{22}\selectfont\bfseries Информационная система для поиска\par
 и возврата потерянных вещей «Потеряшки»\par}
 \vspace{8mm}
-{\fontsize{16}{20}\selectfont Этапы 1–2\par}
+{\fontsize{16}{20}\selectfont Этап 2\par}
 \end{center}
 \vspace{20mm}
 \begin{flushright}
@@ -82,6 +80,6 @@
 
 \pagenumbering{arabic}
 \tableofcontents
-\input{../part1/content}
-\input{../part2/content}
+\clearpage
+\input{content}
 \end{document}

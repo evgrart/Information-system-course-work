@@ -9,5 +9,6 @@ SET LOCAL search_path TO :"schema", pg_catalog;
 \ir 04_handover.sql
 \ir 05_search.sql
 \ir 02_logic.sql
+\ir 06_use_cases.sql
 \ir 03_indexes.sql
 COMMIT;

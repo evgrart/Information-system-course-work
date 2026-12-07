@@ -1,4 +1,3 @@
--- Повторяемое обновление только объектов курсовой. Вызывается внутри транзакции.
 DO $$ BEGIN
  IF obj_description('lf_users'::regclass,'pg_class') IS DISTINCT FROM 'poteryashki.course.v1' THEN
    RAISE EXCEPTION 'Отсутствует маркер курсовой; обновление запрещено';
@@ -22,12 +21,15 @@ BEGIN
  IF TG_OP='INSERT' THEN
    IF NEW.auction_id IS NULL THEN
      PERFORM lf_assert_user(NEW.claimant_id);
-     IF NEW.state<>'pending' OR v_listing.kind<>'found' OR v_listing.state<>'published' OR NEW.claimant_id=v_listing.author_id THEN
+     IF v_listing.custodian_org_id IS NOT NULL THEN
+       RAISE EXCEPTION 'Обратитесь в организацию-хранитель' USING ERRCODE='42501';
+     END IF;
+     IF NEW.state<>'pending' OR v_listing.kind<>'found' OR v_listing.state<>'published'
+       OR NEW.claimant_id=v_listing.author_id THEN
        RAISE EXCEPTION 'Нельзя подать заявку на эту находку';
      END IF;
      UPDATE lf_auctions SET state='suspended' WHERE listing_id=NEW.listing_id AND state IN ('scheduled','active');
    ELSE
-     -- Результат торгов не зависит от истечения подписки победителя после ставки.
      IF NEW.state<>'accepted' OR v_listing.state<>'auctioned' OR NOT EXISTS (
        SELECT 1 FROM lf_auctions a JOIN lf_bids b ON b.id=a.winner_bid_id
        WHERE a.id=NEW.auction_id AND a.listing_id=NEW.listing_id AND a.state='finished'

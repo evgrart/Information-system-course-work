@@ -1,5 +1,3 @@
--- Функции SECURITY INVOKER: используются права вызывающей роли БД.
--- Поиск имён закреплён за схемой установки, а не search_path клиента.
 CREATE FUNCTION lf_assert_user(p_user bigint, p_subscription boolean DEFAULT true)
 RETURNS void LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 BEGIN
@@ -65,9 +63,12 @@ BEGIN
 END $$;
 CREATE TRIGGER lf_user_block_auctions AFTER UPDATE ON lf_users FOR EACH ROW EXECUTE FUNCTION lf_blocked_auctions();
 CREATE FUNCTION lf_verification_guard() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+DECLARE v_actor bigint;
 BEGIN
     IF NEW.state<>'pending' THEN
-      PERFORM lf_assert_moderator(NEW.reviewer_id);
+      v_actor:=nullif(current_setting('lf.actor_id',true),'')::bigint;
+      PERFORM lf_assert_moderator(v_actor);
+      IF v_actor=NEW.user_id THEN RAISE EXCEPTION 'Нельзя рассматривать собственный профиль'; END IF;
       IF NEW.state='approved' THEN
         UPDATE lf_users SET state='verified' WHERE id=NEW.user_id AND email_confirmed_at IS NOT NULL AND state='pending';
         IF NOT FOUND THEN RAISE EXCEPTION 'Почта не подтверждена или профиль уже рассмотрен'; END IF;
@@ -155,31 +156,6 @@ BEGIN
     RETURN v_id;
 END $$;
 
-CREATE FUNCTION lf_listing_guard() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
-BEGIN
-    IF NEW.event_at>clock_timestamp() OR NEW.event_until>clock_timestamp() THEN RAISE EXCEPTION 'Время события не может быть в будущем'; END IF;
-    IF TG_OP='INSERT' OR (TG_OP='UPDATE' AND NEW.state='pending' AND OLD.state<>'pending') THEN
-      PERFORM lf_assert_user(NEW.author_id);
-    END IF;
-    IF NEW.state='published' AND (TG_OP='INSERT' OR OLD.state IN ('draft','pending','rejected')) THEN
-      PERFORM lf_assert_moderator(NEW.moderator_id);
-      IF NEW.moderator_id=NEW.author_id THEN RAISE EXCEPTION 'Самомодерация запрещена'; END IF;
-    END IF;
-    IF TG_OP='UPDATE' THEN
-      IF NEW.author_id<>OLD.author_id OR NEW.kind<>OLD.kind THEN RAISE EXCEPTION 'Автор и тип объявления неизменяемы'; END IF;
-      IF (NEW.title,NEW.description,NEW.category_id,NEW.location_id,NEW.custodian_org_id,NEW.official_reported_at,NEW.event_at,NEW.event_until)
-         IS DISTINCT FROM (OLD.title,OLD.description,OLD.category_id,OLD.location_id,OLD.custodian_org_id,OLD.official_reported_at,OLD.event_at,OLD.event_until) THEN
-        IF EXISTS (SELECT 1 FROM lf_auctions WHERE listing_id=OLD.id AND state IN ('scheduled','active','suspended')) OR
-           OLD.state IN ('reserved','returned','auctioned') THEN RAISE EXCEPTION 'Объявление участвует в незавершённом процессе'; END IF;
-        NEW.state:='pending'; NEW.moderator_id:=NULL; NEW.moderated_at:=NULL;
-        PERFORM lf_assert_user(NEW.author_id);
-      END IF;
-    END IF;
-    RETURN NEW;
-END $$;
-CREATE TRIGGER lf_listing_guard BEFORE INSERT OR UPDATE ON lf_listings FOR EACH ROW EXECUTE FUNCTION lf_listing_guard();
-
--- Определение lf_claim_guard находится в 04_handover.sql и используется также при обновлении.
 CREATE TRIGGER lf_claim_guard BEFORE INSERT OR UPDATE ON lf_claims FOR EACH ROW EXECUTE FUNCTION lf_claim_guard();
 CREATE FUNCTION lf_reserved_integrity() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 DECLARE v_id bigint; v_state varchar; v_count integer;
@@ -247,7 +223,6 @@ BEGIN
       completed_at=v_transfer.completed_at WHERE id=p_transfer;
     RETURN v_transfer.completed_at IS NOT NULL;
 END $$;
--- Определение lf_message_guard находится в 04_handover.sql.
 CREATE TRIGGER lf_message_guard BEFORE INSERT OR UPDATE ON lf_messages FOR EACH ROW EXECUTE FUNCTION lf_message_guard();
 CREATE FUNCTION lf_transfer_guard() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 BEGIN
@@ -394,19 +369,16 @@ BEGIN
     INSERT INTO lf_outbox_events(kind,aggregate_id,payload) VALUES ('auction.bid',p_auction,jsonb_build_object('bid_id',v_id));
     RETURN v_id;
 END $$;
--- Определение lf_finalize_auction находится в 04_handover.sql.
 CREATE PROCEDURE lf_close_due_auctions(p_limit integer DEFAULT 100)
 LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 DECLARE v_id bigint;
 BEGIN
     IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 1000 THEN RAISE EXCEPTION 'Некорректный размер пакета'; END IF;
-    FOR v_id IN SELECT id FROM lf_auctions WHERE state IN ('scheduled','active') AND ends_at<=clock_timestamp()
+    FOR v_id IN SELECT id FROM lf_auctions WHERE state IN ('scheduled','active') AND ends_at<=statement_timestamp()
       ORDER BY ends_at,id LIMIT p_limit LOOP
       PERFORM lf_finalize_auction(v_id);
     END LOOP;
 END $$;
--- Поиск и совместимый контракт определены в 05_search.sql.
--- Без закрытых признаков и персональных реквизитов аккаунта.
 CREATE VIEW lf_public_listings AS SELECT l.id,l.kind,l.title,l.description,l.event_at,l.event_until,l.state,c.name AS category,
     p.city,p.description AS place,p.metro_station,o.name AS custodian,o.phone,o.instructions,o.source_url,o.verified_on
     FROM lf_listings l JOIN lf_categories c ON c.id=l.category_id JOIN lf_locations p ON p.id=l.location_id

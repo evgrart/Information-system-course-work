@@ -1,0 +1,371 @@
+@startuml er_full
+' Единая ER-модель «Потеряшки» (этапы 1–2).
+' Источник: database/01_tables.sql + database/04_handover.sql (lf_claims.auction_id).
+' 27 сущностей, 41 внешний ключ; M:N: lf_users <-> lf_roles через lf_user_roles.
+' Согласована с логической моделью er_logical.puml.
+!pragma layout smetana
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam nodesep 40
+skinparam ranksep 55
+skinparam class {
+  BackgroundColor White
+  BorderColor #444444
+  ArrowColor #333333
+}
+skinparam package {
+  BorderColor #888888
+  FontStyle bold
+}
+
+' ==================== Аккаунты и доступ ====================
+package "Аккаунты и доступ" #F3F7FD {
+  entity "lf_users\nПользователь" as users {
+    * id : bigint <<PK>>
+    --
+    * email : varchar(254) <<UK>>
+    * display_name : varchar(80)
+    * password_hash : varchar(100)
+    * state : varchar(12)
+    email_confirmed_at : timestamptz
+    * token_version : integer
+    * created_at : timestamptz
+  }
+  entity "lf_roles\nРоль" as roles {
+    * code : varchar(16) <<PK>>
+    --
+    * title : varchar(80)
+  }
+  entity "lf_user_roles\nНазначение роли (M:N)" as user_roles {
+    * user_id : bigint <<PK, FK>>
+    * role_code : varchar(16) <<PK, FK>>
+  }
+  entity "lf_verifications\nПроверка профиля" as verifications {
+    * id : bigint <<PK>>
+    --
+    * user_id : bigint <<FK>>
+    * state : varchar(12)
+    reason : text
+    * created_at : timestamptz
+    reviewed_at : timestamptz
+  }
+  entity "lf_verification_tokens\nОдноразовый токен" as verification_tokens {
+    * id : bigint <<PK>>
+    --
+    * user_id : bigint <<FK>>
+    * purpose : varchar(16)
+    * token_hash : varchar(64) <<UK>>
+    * expires_at : timestamptz
+    consumed_at : timestamptz
+    * created_at : timestamptz
+  }
+  entity "lf_refresh_tokens\nТокен обновления" as refresh_tokens {
+    * id : bigint <<PK>>
+    --
+    * user_id : bigint <<FK>>
+    * token_hash : varchar(64) <<UK>>
+    * expires_at : timestamptz
+    revoked_at : timestamptz
+    * created_at : timestamptz
+  }
+}
+
+' ==================== Подписка и оплата ====================
+package "Подписка и оплата" #FDF8EE {
+  entity "lf_tariffs\nТариф" as tariffs {
+    * id : bigint <<PK>>
+    --
+    * title : varchar(80)
+    * amount : numeric(12,2)
+    * duration_days : integer
+    * active : boolean
+  }
+  entity "lf_payment_orders\nЗаказ оплаты" as payment_orders {
+    * id : bigint <<PK>>
+    --
+    * user_id : bigint <<FK>>
+    * tariff_id : bigint <<FK>>
+    * request_key : uuid <<UK>>
+    * amount : numeric(12,2)
+    * duration_days : integer
+    * currency : char(3)
+    * state : varchar(12)
+    * created_at : timestamptz
+    paid_at : timestamptz
+  }
+  entity "lf_payment_events\nПлатёжное событие" as payment_events {
+    * provider_event_id : varchar(100) <<PK>>
+    --
+    * order_id : bigint <<FK>>
+    * amount : numeric(12,2)
+    * currency : char(3)
+    * received_at : timestamptz
+  }
+  entity "lf_subscriptions\nПериод подписки" as subscriptions {
+    * id : bigint <<PK>>
+    --
+    * user_id : bigint <<FK>>
+    * payment_order_id : bigint <<FK, UK>>
+    * starts_at : timestamptz
+    * ends_at : timestamptz
+  }
+}
+
+' ==================== Объявления и справочники ====================
+package "Объявления и справочники" #EEF8F0 {
+  entity "lf_organizations\nОрганизация" as organizations {
+    * id : bigint <<PK>>
+    --
+    * name : varchar(160) <<UK>>
+    * phone : varchar(40)
+    address : text
+    * instructions : text
+    * source_url : text
+    * verified_on : date
+  }
+  entity "lf_locations\nМесто" as locations {
+    * id : bigint <<PK>>
+    --
+    * city : varchar(80)
+    * description : varchar(240)
+    latitude : numeric(9,6)
+    longitude : numeric(9,6)
+    metro_station : varchar(100)
+    organization_id : bigint <<FK>>
+  }
+  entity "lf_categories\nКатегория" as categories {
+    * id : bigint <<PK>>
+    --
+    * name : varchar(80) <<UK>>
+    * auction_allowed : boolean
+  }
+  entity "lf_listings\nОбъявление" as listings {
+    * id : bigint <<PK>>
+    --
+    * author_id : bigint <<FK>>
+    * category_id : bigint <<FK>>
+    * location_id : bigint <<FK>>
+    custodian_org_id : bigint <<FK>>
+    moderator_id : bigint <<FK>>
+    * kind : varchar(5)
+    * title : varchar(120)
+    * description : text
+    * event_at : timestamptz
+    event_until : timestamptz
+    * state : varchar(12)
+    official_reported_at : timestamptz
+    moderated_at : timestamptz
+    * created_at : timestamptz
+  }
+  entity "lf_listing_images\nИзображение" as listing_images {
+    * id : bigint <<PK>>
+    --
+    * listing_id : bigint <<FK>>
+    * object_key : varchar(240) <<UK>>
+    * media_type : varchar(20)
+    * size_bytes : integer
+    * position : smallint
+  }
+  entity "lf_private_attributes\nКонтрольный признак" as private_attributes {
+    * id : bigint <<PK>>
+    --
+    * listing_id : bigint <<FK>>
+    * name : varchar(80)
+    * value : text
+  }
+}
+
+' ==================== Возврат и обращения ====================
+package "Возврат и обращения" #FBEFF2 {
+  entity "lf_claims\nЗаявка на передачу" as claims {
+    * id : bigint <<PK>>
+    --
+    * listing_id : bigint <<FK>>
+    * claimant_id : bigint <<FK>>
+    auction_id : bigint <<FK, UK>>
+    * evidence : text
+    * state : varchar(12)
+    * created_at : timestamptz
+  }
+  entity "lf_conversations\nДиалог" as conversations {
+    * id : bigint <<PK>>
+    --
+    * claim_id : bigint <<FK, UK>>
+    * created_at : timestamptz
+  }
+  entity "lf_messages\nСообщение" as messages {
+    * id : bigint <<PK>>
+    --
+    * conversation_id : bigint <<FK>>
+    * sender_id : bigint <<FK>>
+    * body : text
+    * sent_at : timestamptz
+  }
+  entity "lf_transfers\nПередача" as transfers {
+    * id : bigint <<PK>>
+    --
+    * claim_id : bigint <<FK, UK>>
+    moderator_id : bigint <<FK>>
+    finder_confirmed_at : timestamptz
+    owner_confirmed_at : timestamptz
+    override_reason : text
+    completed_at : timestamptz
+  }
+  entity "lf_complaints\nЖалоба" as complaints {
+    * id : bigint <<PK>>
+    --
+    * reporter_id : bigint <<FK>>
+    listing_id : bigint <<FK>>
+    reported_user_id : bigint <<FK>>
+    moderator_id : bigint <<FK>>
+    * reason : text
+    * state : varchar(12)
+    resolution : text
+    * created_at : timestamptz
+  }
+}
+
+' ==================== Аукционы ====================
+package "Аукционы" #F4F0FB {
+  entity "lf_auction_permissions\nДопуск к продаже" as auction_permissions {
+    * id : bigint <<PK>>
+    --
+    * listing_id : bigint <<FK>>
+    * applicant_id : bigint <<FK>>
+    moderator_id : bigint <<FK>>
+    * basis : varchar(20)
+    * evidence_object_key : varchar(240)
+    * state : varchar(12)
+    reviewed_at : timestamptz
+    reason : text
+    * created_at : timestamptz
+  }
+  entity "lf_auctions\nАукцион" as auctions {
+    * id : bigint <<PK>>
+    --
+    * listing_id : bigint <<FK>>
+    * seller_id : bigint <<FK>>
+    * permission_id : bigint <<FK>>
+    winner_bid_id : bigint <<FK>>
+    * starts_at : timestamptz
+    * ends_at : timestamptz
+    * start_price : numeric(12,2)
+    * bid_step : numeric(12,2)
+    * state : varchar(12)
+    closed_at : timestamptz
+  }
+  entity "lf_bids\nСтавка" as bids {
+    * id : bigint <<PK>>
+    --
+    * auction_id : bigint <<FK>>
+    * bidder_id : bigint <<FK>>
+    * request_key : uuid <<UK>>
+    * amount : numeric(12,2)
+    * placed_at : timestamptz
+  }
+}
+
+' ==================== Уведомления, доставка, аудит ====================
+package "Уведомления, доставка и аудит" #F2F2F2 {
+  entity "lf_notifications\nУведомление" as notifications {
+    * id : bigint <<PK>>
+    --
+    * user_id : bigint <<FK>>
+    * kind : varchar(40)
+    * body : text
+    read_at : timestamptz
+    * created_at : timestamptz
+  }
+  entity "lf_outbox_events\nСобытие доставки" as outbox_events {
+    * id : bigint <<PK>>
+    --
+    * kind : varchar(40)
+    * aggregate_id : bigint
+    * payload : jsonb
+    * attempts : integer
+    * next_attempt_at : timestamptz
+    delivered_at : timestamptz
+    * created_at : timestamptz
+  }
+  entity "lf_audit_entries\nЗапись аудита" as audit_entries {
+    * id : bigint <<PK>>
+    --
+    actor_id : bigint <<FK>>
+    * action : varchar(80)
+    * entity_table : varchar(80)
+    * entity_id : bigint
+    * details : jsonb
+    * created_at : timestamptz
+  }
+}
+
+' ==================== Связи (41 внешний ключ + 1 логическая) ====================
+' Аккаунты (6)
+users ||--o{ user_roles : user_id
+roles ||--o{ user_roles : role_code
+users ||--o{ verifications : user_id
+users ||--o{ verification_tokens : user_id
+users ||--o{ refresh_tokens : user_id
+users |o--o{ audit_entries : actor_id
+' Логическая связь без внешнего ключа: сброс пароля отзывает сеансы того же пользователя
+verification_tokens |o..o{ refresh_tokens : "сброс пароля\nотзывает (revoked_at)"
+
+' Подписка и оплата (6)
+users ||--o{ payment_orders : user_id
+tariffs ||--o{ payment_orders : tariff_id
+payment_orders ||--o{ payment_events : order_id
+users ||--o{ subscriptions : user_id
+payment_orders ||--o| subscriptions : payment_order_id
+users ||--o{ notifications : user_id
+
+' Объявления (8)
+organizations |o--o{ locations : organization_id
+users ||--o{ listings : author_id
+categories ||--o{ listings : category_id
+locations ||--o{ listings : location_id
+organizations |o--o{ listings : custodian_org_id
+users |o--o{ listings : moderator_id
+listings ||--o{ listing_images : listing_id
+listings ||--o{ private_attributes : listing_id
+
+' Возврат и обращения (12)
+listings ||--o{ claims : listing_id
+users ||--o{ claims : claimant_id
+claims ||--o| conversations : claim_id
+conversations ||--o{ messages : conversation_id
+users ||--o{ messages : sender_id
+claims ||--o| transfers : claim_id
+users |o--o{ transfers : moderator_id
+users ||--o{ complaints : reporter_id
+listings |o--o{ complaints : listing_id
+users |o--o{ complaints : reported_user_id
+users |o--o{ complaints : moderator_id
+auctions |o--o| claims : auction_id
+
+' Аукционы (9)
+listings ||--o{ auction_permissions : listing_id
+users ||--o{ auction_permissions : applicant_id
+users |o--o{ auction_permissions : moderator_id
+listings ||--o{ auctions : listing_id
+users ||--o{ auctions : seller_id
+auction_permissions ||--o{ auctions : "(permission_id, listing_id, seller_id)"
+auctions ||--o{ bids : auction_id
+users ||--o{ bids : bidder_id
+bids |o..o| auctions : "(id, winner_bid_id)\nDEFERRABLE"
+
+legend bottom left
+  <b>Обозначения</b> (нотация «вороньей лапки»)
+  ||  - ровно один;  |o - ноль или один;  o{ - ноль или много
+  * - обязательный атрибут (NOT NULL); PK / FK / UK - первичный, внешний, уникальный ключ
+  M:N «Пользователь - Роль» реализована через lf_user_roles
+  lf_outbox_events ссылается на агрегаты полиморфно (kind + aggregate_id), поэтому без FK
+  Пунктир lf_verification_tokens → lf_refresh_tokens - логическая связь без FK: использование токена
+    сброса пароля отзывает все сеансы того же пользователя (заполняется revoked_at)
+  Модератор, рассмотревший lf_verifications, хранится в lf_audit_entries.actor_id;
+    проверку «только модератор, не свой профиль» выполняет триггер lf_verification_guard
+  Итого: 27 сущностей, 41 внешний ключ
+endlegend
+@enduml

@@ -7,16 +7,14 @@
 | Материалы | PDF | Исходный текст |
 | --- | --- | --- |
 | Этап 1 | [Отчёт](docs/part1/report.pdf) | [LaTeX](docs/part1/report.tex), [сборка](docs/part1/README.md) |
-| Этапы 1–2 | [Общий отчёт](docs/part1-2/report.pdf) | [LaTeX](docs/part1-2/report.tex), [сборка](docs/part1-2/README.md) |
-| Этап 3 | [Отчёт](docs/part3/report.pdf) | [Markdown](docs/part3/report.md) |
-| Этапы 1–3 | [Общий отчёт](docs/part1-3/report.pdf) | [Markdown](docs/part1-3/report.md) |
-| Этап 4 | [Отчёт](docs/part4/report.pdf) | [Markdown](docs/part4/report.md) |
-| Этапы 1–4 | [Итоговый отчёт](docs/part1-4/report.pdf) | [Markdown](docs/part1-4/report.md) |
+| Этап 2 | [Отчёт](docs/part2/report.pdf) | [Материалы](docs/part2), [SQL](docs/part2/database) |
+| Этап 3 | [Отчёт](docs/part3/report.pdf) | [LaTeX](docs/part3/report.tex) |
+| Этап 4 | [Отчёт](docs/part4/report.pdf) | [LaTeX](docs/part4/report.tex) |
 | Презентация | [PDF](docs/part4/presentation/presentation.pdf) | [HTML](docs/part4/presentation/presentation.html), [сценарий защиты](docs/part4/presentation/defense.md) |
 
 Приложение и средства сопровождения написаны на **Java 17**. Spring Boot 3.5.16, Spring MVC, Thymeleaf, Spring Security, Spring Data JPA/Hibernate, JdbcTemplate, Jakarta Validation, BCrypt, Lombok. Веб-страницы — HTML/CSS без прикладного JavaScript. PostgreSQL хранит предметную модель; критичные переходы выполняются функциями PL/pgSQL. Сборка — Gradle Wrapper 8.14.3.
 
-Первый этап содержит описание предметной области, 10 функциональных и 6 нефункциональных требований, три роли доступа и пять подробных прецедентов с взаимодействием участников. Для каждого процесса построена отдельная диаграмма; общая архитектура показывает приложение, PostgreSQL, файлы и доступ через helios. Второй этап — 27 таблиц, 42 внешних ключа, связь пользователей и ролей M:N, ограничения, триггеры, индексы и функции. Третий — 27 JPA-сущностей, вызовы 12 функций и процедур PostgreSQL, семь предметных сервисов, транзакции и внутренние уведомления. [Backend](backend), [SQL](database), [модели](docs/part2/model), [диаграммы классов](docs/part3/uml).
+Первый этап содержит описание предметной области, 10 функциональных и 6 нефункциональных требований, три роли доступа и пять подробных прецедентов с взаимодействием участников. Для каждого процесса построена отдельная диаграмма; общая архитектура показывает приложение, PostgreSQL, файлы и доступ через helios. Второй этап — 27 таблиц, 41 внешний ключ, связь пользователей и ролей M:N, ограничения, триггеры, индексы и функции. Третий — 27 JPA-сущностей, вызовы функций и процедур PostgreSQL, семь предметных сервисов, транзакции и внутренние уведомления. [Backend](backend), [SQL](docs/part2/database), [модели](docs/part2/model), [диаграммы классов](docs/part3/uml).
 
 Сборка из корня проекта в Windows:
 
@@ -38,11 +36,11 @@ $env:JAVA_HOME='C:\Users\minec\.jdks\corretto-17.0.14'
 | db create/seed/test/drop/explain/catalog | Запуск канонических SQL-скриптов через psql |
 | verify | Тесты сервисов и веб-страниц на изолированном PostgreSQL через SSH |
 | verify-web | Сценарии в Microsoft Edge через Playwright for Java; снимки desktop и mobile |
-| verify-db | 50 проверок целостности, конкуренция и цикл установки/удаления |
+| verify-db | проверки целостности, конкуренции и установки/удаления |
 | entities | Генерация JPA-сущностей из каталога PostgreSQL |
 | models | Словарь, две Mermaid-модели и шесть ER-схем |
 | diagrams | Пересборка PNG/SVG из PlantUML средствами Java |
-| reports | PDF для этапов 3, 1–3, 4 и 1–4; отчёты 1 и 1–2 собираются отдельно из LaTeX |
+| reports | сборка четырёх отдельных PDF из LaTeX |
 | presentation | 13 слайдов в HTML и PDF из общего Markdown |
 | demo-assets | Учебные изображения и документы для начального набора |
 | audit | Проверка текста, границ страниц и закладок PDF |
@@ -57,7 +55,7 @@ $env:JAVA_HOME='C:\Users\minec\.jdks\corretto-17.0.14'
 & "$env:JAVA_HOME\bin\java.exe" -Xmx512m -jar tooling/build/libs/course-tools.jar audit
 ```
 
-Отчёты [первого этапа](docs/part1/report.tex) и [этапов 1–2](docs/part1-2/report.tex) переведены в LaTeX. Текст первой части общий — [content.tex](docs/part1/content.tex); текст второго этапа — [content.tex](docs/part2/content.tex). Титульные листы редактируются в основных файлах отчётов. Остальные PDF используют [report_data.json](docs/report_data.json). Оформление основано на шаблоне D:\ITMO\ITMOlabs\opd\sem2\lab6\opd6.tex: поля 30/15/20/20 мм, Times New Roman 14, таблицы и подписи меньшим кеглем. Для Java-сборки PDF нужны times.ttf, timesbd.ttf, timesi.ttf, timesbi.ttf, consola.ttf; каталог задаётся COURSE_FONTS, по умолчанию C:/Windows/Fonts. DOCX первых двух этапов оставлены в архиве.
+У каждого этапа свой каталог с титульным листом `report.tex`, содержанием `content.tex` и готовым `report.pdf`. Команда `reports` запускает XeLaTeX для всех четырёх отчётов. Для отдельного отчёта выполните `xelatex -interaction=nonstopmode -halt-on-error report.tex` из каталога этапа трижды. Нужны Times New Roman, Arial и Consolas либо DejaVu Sans Mono. Презентация использует [report_data.json](docs/part4/presentation/report_data.json). Для её Java-сборки каталог шрифтов задаётся переменной COURSE_FONTS.
 
 Проверка на helios запускается с машины разработчика:
 
@@ -80,9 +78,9 @@ java -Xmx256m -jar tooling/build/libs/course-tools.jar db explain
 
 JVM приложения ограничена 64–256 МиБ. Hibernate работает в validate. Команда launch --demo вызывает сервисы и завершает процесс без HTTP-порта; обычный запуск открывает веб-интерфейс. Первичная установка: команды db create, затем db seed; на helios она уже выполнена. Повторное создание останавливается. db drop удаляет только перечисленные lf_* после проверки маркера, без CASCADE. SQL create_database.sql/drop_database.sql предназначен для отдельной локальной БД, не для общей studs.
 
-Проверены 113 тестов приложения, 8 тестов Java-инструментов и 50 условий целостности PostgreSQL. Конкурентные операции проверяются через два соединения с базой. Для сборки приложения и отчётов используются JDK и Gradle Wrapper; SQL и PL/pgSQL реализуют операции базы данных.
+Результаты проверки второго этапа находятся в [docs/part2/validation](docs/part2/validation). Протоколы исходных проверок приложения и среды размещения входят в материалы этапов 3 и 4. Для сборки приложения и отчётов используются JDK и Gradle Wrapper; SQL и PL/pgSQL реализуют операции базы данных.
 
-Для отчётов 1 и 1–2 авторы, группа и преподаватель указаны в соответствующем report.tex; для остальных PDF — в report_data.json.
+Авторы, группа и преподаватель указаны в каждом `report.tex`. Метаданные презентации находятся в `report_data.json`.
 
 Для работы с веб-интерфейсом на helios:
 

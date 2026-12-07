@@ -10,7 +10,7 @@ final class Deployment {
     static final List<String> LEGACY = List.of("build_report.py", "build_reports.py", "build_models.py", "build_stage3_diagrams.py", "build_stage3_report.py", "render_stage3_uml.py", "generate_entities.py", "run_backend.py", "verify_stage3.py", "validate_database.py", "db.sh", "update_contents.ps1");
     static void run(Path root) throws Exception {
         var files = new ArrayList<Path>();
-        for (String folder : List.of("backend", "tooling", "database", "docs")) {
+        for (String folder : List.of("backend", "tooling", "docs")) {
             try (var paths = Files.walk(root.resolve(folder))) {
                 for (Path path : paths.filter(Files::isRegularFile).sorted().toList()) {
                     String relative = root.relativize(path).toString().replace('\\', '/');

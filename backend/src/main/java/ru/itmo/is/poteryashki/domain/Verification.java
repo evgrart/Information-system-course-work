@@ -19,8 +19,6 @@ public class Verification {
     private Long userId;
     @Column(name = "state", columnDefinition = "character varying(12)")
     private String state;
-    @Column(name = "reviewer_id", columnDefinition = "bigint")
-    private Long reviewerId;
     @Column(name = "reason", columnDefinition = "text")
     private String reason;
     @Column(name = "created_at", columnDefinition = "timestamp with time zone")
