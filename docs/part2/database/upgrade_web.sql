@@ -13,6 +13,7 @@ END $$;
 \ir 04_handover.sql
 \ir 05_search.sql
 \ir 06_use_cases.sql
+\ir 07_integrity.sql
 SELECT lf_prepare_auction_handover(id) FROM lf_auctions WHERE state='finished' AND winner_bid_id IS NOT NULL;
 INSERT INTO lf_conversations(claim_id)
 SELECT c.id FROM lf_claims c

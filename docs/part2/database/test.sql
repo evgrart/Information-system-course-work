@@ -29,6 +29,27 @@ SELECT set_config('lf.actor_id','1',true);
 SELECT pg_temp.expect_error('07. Самопроверка профиля',$q$UPDATE lf_verifications SET state='approved',reviewed_at=clock_timestamp() WHERE user_id=1$q$);
 SELECT set_config('lf.actor_id','3',true);
 SELECT pg_temp.expect_error('07a. Решение не модератора',$q$UPDATE lf_verifications SET state='approved',reviewed_at=clock_timestamp() WHERE user_id=6$q$);
+-- UC-01 A3. После отказа новая подача сохраняет прежнее решение.
+DO $$
+DECLARE v_user bigint; v_review bigint; v_retry bigint;
+BEGIN
+ INSERT INTO lf_users(email,display_name,password_hash,email_confirmed_at)
+ VALUES ('second-review@example.invalid','Повторная проверка','test',clock_timestamp()) RETURNING id INTO v_user;
+ INSERT INTO lf_verifications(user_id) VALUES (v_user) RETURNING id INTO v_review;
+ PERFORM set_config('lf.actor_id','1',true);
+ UPDATE lf_verifications SET state='rejected',reviewed_at=clock_timestamp(),reason='Добавьте сведения'
+ WHERE id=v_review;
+ PERFORM pg_temp.expect_error('62. Перезапись решения по профилю',
+   format('UPDATE lf_verifications SET reason=%L WHERE id=%s','Другая причина',v_review));
+ PERFORM pg_temp.expect_error('63. Удаление решения по профилю',
+   format('DELETE FROM lf_verifications WHERE id=%s',v_review));
+ INSERT INTO lf_verifications(user_id) VALUES (v_user) RETURNING id INTO v_retry;
+ IF NOT EXISTS (SELECT 1 FROM lf_verifications WHERE id=v_review AND state='rejected' AND reason='Добавьте сведения')
+    OR NOT EXISTS (SELECT 1 FROM lf_verifications WHERE id=v_retry AND state='pending') THEN
+   RAISE EXCEPTION 'Повторная подача должна сохранить предыдущий отказ';
+ END IF;
+ INSERT INTO lf_test_results VALUES ('64. Новая проверка после отказа','PASS');
+END $$;
 SELECT set_config('lf.actor_id','',true);
 SELECT pg_temp.expect_error('08. Подмена суммы заказа',$q$INSERT INTO lf_payment_orders(user_id,tariff_id,request_key,amount,duration_days) VALUES (3,1,'30000000-0000-0000-0000-000000000001',1,30)$q$);
 SELECT pg_temp.expect_error('09. Неверная сумма callback',$q$SELECT lf_activate_subscription(1,'demo-payment-1',1)$q$);
@@ -53,6 +74,16 @@ SELECT pg_temp.expect_error('17. Собственная заявка',$q$INSERT 
 SELECT pg_temp.expect_error('18. Заявка на потерю',$q$INSERT INTO lf_claims(listing_id,claimant_id,evidence) VALUES (5,5,'Моя вещь')$q$);
 SELECT pg_temp.expect_error('19. Дубликат открытой заявки',$q$INSERT INTO lf_claims(listing_id,claimant_id,evidence) VALUES (1,4,'Повтор')$q$,'23505');
 SELECT pg_temp.expect_error('20. Чужой диалог',$q$INSERT INTO lf_messages(conversation_id,sender_id,body) VALUES (1,5,'Чужое сообщение')$q$);
+-- UC-03, шаги 4–6. Прямой UPDATE не переносит историю в чужое дело.
+DO $$
+DECLARE v_claim bigint;
+BEGIN
+ INSERT INTO lf_claims(listing_id,claimant_id,evidence)
+ VALUES (4,5,'Закрытая примета') RETURNING id INTO v_claim;
+ PERFORM pg_temp.expect_error('65. Перенос диалога к другой заявке',
+   format('UPDATE lf_conversations SET claim_id=%s WHERE claim_id=1',v_claim));
+ DELETE FROM lf_claims WHERE id=v_claim;
+END $$;
 SELECT pg_temp.expect_error('21. Продажа документа',$q$INSERT INTO lf_auction_permissions(listing_id,applicant_id,basis,evidence_object_key) VALUES (4,3,'other_title','test/document.pdf')$q$);
 SELECT pg_temp.expect_error('22. Продажа вещи организации',$q$INSERT INTO lf_auction_permissions(listing_id,applicant_id,basis,evidence_object_key) VALUES (3,3,'other_title','test/metro.pdf')$q$);
 SELECT pg_temp.expect_error('23. Нет официального шестимесячного срока',$q$INSERT INTO lf_auction_permissions(listing_id,applicant_id,basis,evidence_object_key,state,moderator_id,reviewed_at) VALUES (1,3,'six_months','test/early.pdf','approved',1,clock_timestamp())$q$);
@@ -81,7 +112,7 @@ DO $$ DECLARE v_id bigint; BEGIN
  INSERT INTO lf_test_results VALUES ('32. Обращение владельца приостанавливает торги','PASS');
 END $$;
 SELECT pg_temp.expect_error('33. Ставка после обращения владельца',$q$SELECT lf_place_bid(1,5,1300,'30000000-0000-0000-0000-000000000033')$q$);
-DO $$ DECLARE v_transfer bigint; BEGIN
+DO $$ DECLARE v_transfer bigint; v_first_confirmation timestamptz; BEGIN
  v_transfer:=lf_reserve_found(1,3);
  IF (SELECT state FROM lf_listings WHERE id=1)<>'reserved' THEN RAISE EXCEPTION 'Резерв не создан'; END IF;
  INSERT INTO lf_test_results VALUES ('34. Согласование возврата','PASS');
@@ -91,6 +122,14 @@ DO $$ DECLARE v_transfer bigint; BEGIN
  PERFORM pg_temp.expect_error('37. Новая операция после окончания подписки',$q$SELECT lf_assert_user(4)$q$);
  IF lf_confirm_transfer(v_transfer,3) THEN RAISE EXCEPTION 'Одного подтверждения недостаточно'; END IF;
  INSERT INTO lf_test_results VALUES ('38. Одно подтверждение не завершает возврат','PASS');
+ SELECT finder_confirmed_at INTO STRICT v_first_confirmation FROM lf_transfers WHERE id=v_transfer;
+ PERFORM pg_temp.expect_error('66. Удаление первого подтверждения',
+   format('UPDATE lf_transfers SET finder_confirmed_at=NULL WHERE id=%s',v_transfer));
+ IF lf_confirm_transfer(v_transfer,3) OR
+    (SELECT finder_confirmed_at FROM lf_transfers WHERE id=v_transfer) IS DISTINCT FROM v_first_confirmation THEN
+   RAISE EXCEPTION 'Повтор подтверждения изменил время или завершил передачу';
+ END IF;
+ INSERT INTO lf_test_results VALUES ('67. Повтор подтверждения сохраняет время','PASS');
  IF NOT lf_confirm_transfer(v_transfer,4) THEN RAISE EXCEPTION 'Возврат не завершён'; END IF;
  IF (SELECT state FROM lf_listings WHERE id=1)<>'returned' THEN RAISE EXCEPTION 'Статус возврата не зафиксирован'; END IF;
  INSERT INTO lf_test_results VALUES ('39. Два подтверждения, включая истёкшую подписку','PASS');

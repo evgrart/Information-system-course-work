@@ -201,28 +201,6 @@ BEGIN
     INSERT INTO lf_outbox_events(kind,aggregate_id,payload) VALUES ('found.reserved',v_listing.id,jsonb_build_object('claim_id',p_claim));
     RETURN v_transfer;
 END $$;
-CREATE FUNCTION lf_confirm_transfer(p_transfer bigint,p_user bigint) RETURNS boolean
-LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
-DECLARE v_transfer lf_transfers%ROWTYPE; v_claim lf_claims%ROWTYPE; v_listing lf_listings%ROWTYPE;
-BEGIN
-    SELECT c.* INTO STRICT v_claim FROM lf_claims c JOIN lf_transfers t ON t.claim_id=c.id WHERE t.id=p_transfer;
-    SELECT * INTO STRICT v_listing FROM lf_listings WHERE id=v_claim.listing_id FOR UPDATE;
-    SELECT * INTO STRICT v_transfer FROM lf_transfers WHERE id=p_transfer FOR UPDATE;
-    PERFORM lf_assert_user(p_user,false);
-    IF p_user NOT IN (v_claim.claimant_id,v_listing.author_id) THEN RAISE EXCEPTION 'Нет доступа к передаче'; END IF;
-    IF v_transfer.completed_at IS NOT NULL THEN RETURN true; END IF;
-    IF v_claim.state<>'accepted' OR v_listing.state<>'reserved' THEN RAISE EXCEPTION 'Передача не согласована'; END IF;
-    IF p_user=v_listing.author_id THEN v_transfer.finder_confirmed_at:=clock_timestamp(); ELSE v_transfer.owner_confirmed_at:=clock_timestamp(); END IF;
-    IF v_transfer.finder_confirmed_at IS NOT NULL AND v_transfer.owner_confirmed_at IS NOT NULL THEN
-      v_transfer.completed_at:=clock_timestamp();
-      UPDATE lf_claims SET state='fulfilled' WHERE id=v_claim.id;
-      UPDATE lf_listings SET state='returned' WHERE id=v_listing.id;
-      INSERT INTO lf_outbox_events(kind,aggregate_id,payload) VALUES ('found.returned',v_listing.id,jsonb_build_object('claim_id',v_claim.id));
-    END IF;
-    UPDATE lf_transfers SET finder_confirmed_at=v_transfer.finder_confirmed_at,owner_confirmed_at=v_transfer.owner_confirmed_at,
-      completed_at=v_transfer.completed_at WHERE id=p_transfer;
-    RETURN v_transfer.completed_at IS NOT NULL;
-END $$;
 CREATE TRIGGER lf_message_guard BEFORE INSERT OR UPDATE ON lf_messages FOR EACH ROW EXECUTE FUNCTION lf_message_guard();
 CREATE FUNCTION lf_transfer_guard() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 BEGIN
