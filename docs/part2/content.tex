@@ -164,8 +164,6 @@ ER-модель построена по описанию предметной о
 \endgroup
 
 
-Команды для отдельной БД и для готовой схемы приведены в \href{https://github.com/evgrart/Information-system-course-work/blob/main/docs/part2/README.md}{README}. Локально проверены создание, загрузка, удаление и повторная установка. \href{https://github.com/evgrart/Information-system-course-work/blob/main/docs/part2/validation/lifecycle_local.txt}{Протокол}.
-
 \section{PL/pgSQL по шагам первого этапа}
 
 \begingroup
@@ -194,41 +192,97 @@ ER-модель построена по описанию предметной о
 
 \section{Индексы по запросам}
 
+\subsection{Условия эксперимента}
+
+Замер выполнен локально на PostgreSQL 18.7 (Homebrew) на Apple M1. В тестовой базе 8 103 пользователя, 80 007 объявлений, 98 623 сообщения, 40 501 жалоба и 15 152 ставки. Из объявлений 15 962 опубликованы, из жалоб 501 открыта. Учётные записи, периоды подписки, объявления и история обращений загружались с включёнными ограничениями и триггерами. Размер буферного кеша PostgreSQL составил 128 МиБ.
+
+Для каждого запроса сравнили два варианта на одном наборе данных с одинаковыми параметрами. Сначала оставили все индексы, затем удалили только проверяемый индекс. Другие индексы и настройки планировщика сохранились. Для каждого запроса проверили совпадение результатов и восстановили индекс.
+
+В каждой серии сделали три прогрева и 21 замер. В таблицах указана медиана показателя Execution Time из EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) в миллисекундах. Отношение рассчитано как время без индекса, делённое на время с индексом. Для отзыва сеансов измеряли только поиск строк для обновления. Временные границы фиксировали заранее. Для лотов к завершению использовали дату через двое суток после заполнения базы. \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/explain_data.sql\#L1-L131}{Загрузка данных} · \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/explain.sql\#L1-L209}{Запросы и замеры} · \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/validation/indexes.txt}{Замеры и полные планы} · \href{https://www.postgresql.org/docs/18/sql-explain.html}{Документация EXPLAIN}.
+
+\subsection{Время выполнения}
+
+\noindent\textbf{Доступ и объявления}\par
 \begingroup
-\setstretch{1.15}
-\fontsize{12}{15}\selectfont
-\setlength{\tablecontentwidth}{\dimexpr\linewidth-6\tabcolsep-4\arrayrulewidth\relax}
-\begin{longtable}{|>{\RaggedRight\arraybackslash}p{0.25\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.32\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.43\tablecontentwidth}|}
+\setstretch{1.1}
+\fontsize{11}{14}\selectfont
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-10\tabcolsep-6\arrayrulewidth\relax}
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{0.31\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.27\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.14\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.14\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.14\tablecontentwidth}|}
 \hline
-\textbf{Прецедент} & \textbf{Запрос или правило} & \textbf{Индекс} \\ \hline
+\textbf{Прецедент и запрос} & \textbf{Индекс} & \textbf{С индексом, мс} & \textbf{Без индекса, мс} & \textbf{Без / с} \\ \hline
 \endfirsthead
 \hline
-\textbf{Прецедент} & \textbf{Запрос или правило} & \textbf{Индекс} \\ \hline
+\textbf{Прецедент и запрос} & \textbf{Индекс} & \textbf{С индексом, мс} & \textbf{Без индекса, мс} & \textbf{Без / с} \\ \hline
 \endhead
-UC-01 & Действующая подписка по пользователю и сроку & B-tree \texttt{(user\_\allowbreak{}id, ends\_\allowbreak{}at DESC)}. \sqlcode{03_indexes.sql}{6}{DDL} \\ \hline
-UC-01 & Одна открытая проверка и очередь проверок & Частичные B-tree по \texttt{user\_\allowbreak{}id} (уникальный) и \texttt{id} для \texttt{pending}. \sqlcode{03_indexes.sql}{2-L3}{DDL} \\ \hline
-UC-02 & Карточки автора и очередь модерации & \texttt{(author\_\allowbreak{}id,id DESC)} и частичный \texttt{(id)} для \texttt{pending}. \sqlcode{03_indexes.sql}{10-L11}{DDL} \\ \hline
-UC-03 & Поиск по русскому названию и описанию & GIN по \texttt{search\_\allowbreak{}vector} для \texttt{published}. \sqlcode{03_indexes.sql}{17}{DDL} \\ \hline
-UC-03 & Фильтры по месту, категории и периоду, следующая страница & B-tree \texttt{(location\_\allowbreak{}id,event\_\allowbreak{}at)}, \texttt{(kind,category\_\allowbreak{}id,event\_\allowbreak{}at)} и \texttt{(id DESC)} для \texttt{published}. \sqlcode{03_indexes.sql}{14-L16}{DDL} \\ \hline
-UC-03 & Один резерв, одна открытая заявка от претендента, история диалога & Частичные уникальные индексы по \texttt{listing\_\allowbreak{}id} и \texttt{(listing\_\allowbreak{}id,claimant\_\allowbreak{}id)}, B-tree по \texttt{(conversation\_\allowbreak{}id,id)}. \sqlcode{03_indexes.sql}{18-L21}{DDL} \\ \hline
-UC-04 & Очередь жалоб и наличие открытого спора по находке & Частичные B-tree по \texttt{id} и \texttt{listing\_\allowbreak{}id} для \texttt{pending}. \sqlcode{03_indexes.sql}{25-L27}{DDL} \\ \hline
-UC-05 & Просроченные торги и наибольшая ставка & \texttt{(ends\_\allowbreak{}at,id)} для незакрытых торгов с приёмом ставок, \texttt{(auction\_\allowbreak{}id,amount DESC,id)} для победителя. \sqlcode{03_indexes.sql}{32-L33}{DDL} \\ \hline
+UC-01. Очередь проверки профилей & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L3}{\texttt{lf\_\allowbreak{}verification\_\allowbreak{}queue\_\allowbreak{}idx}} & 1,366 & 1,364 & 1,00 \\ \hline
+UC-01. Сеансы для отзыва & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L4}{\texttt{lf\_\allowbreak{}refresh\_\allowbreak{}user\_\allowbreak{}idx}} & 0,003 & 4,150 & 1383,33 \\ \hline
+UC-01. Повторное письмо & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L5}{\texttt{lf\_\allowbreak{}verification\_\allowbreak{}token\_\allowbreak{}user\_\allowbreak{}idx}} & 0,005 & 4,417 & 883,40 \\ \hline
+UC-01. Действующая подписка & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L6}{\texttt{lf\_\allowbreak{}subscription\_\allowbreak{}access\_\allowbreak{}idx}} & 0,005 & 0,008 & 1,60 \\ \hline
+UC-01. Заказы в кабинете & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L7}{\texttt{lf\_\allowbreak{}payment\_\allowbreak{}user\_\allowbreak{}idx}} & 0,015 & 2,069 & 137,93 \\ \hline
+UC-02. Объявления автора & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L10}{\texttt{lf\_\allowbreak{}listing\_\allowbreak{}author\_\allowbreak{}idx}} & 0,005 & 7,093 & 1418,60 \\ \hline
+UC-02. Очередь модерации & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L11}{\texttt{lf\_\allowbreak{}listing\_\allowbreak{}moderation\_\allowbreak{}idx}} & 1,721 & 12,903 & 7,50 \\ \hline
 \end{longtable}
 \endgroup
 
+\noindent\textbf{Поиск, возврат и споры}\par
+\begingroup
+\setstretch{1.1}
+\fontsize{11}{14}\selectfont
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-10\tabcolsep-6\arrayrulewidth\relax}
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{0.31\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.27\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.14\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.14\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.14\tablecontentwidth}|}
+\hline
+\textbf{Прецедент и запрос} & \textbf{Индекс} & \textbf{С индексом, мс} & \textbf{Без индекса, мс} & \textbf{Без / с} \\ \hline
+\endfirsthead
+\hline
+\textbf{Прецедент и запрос} & \textbf{Индекс} & \textbf{С индексом, мс} & \textbf{Без индекса, мс} & \textbf{Без / с} \\ \hline
+\endhead
+UC-03. Тип, категория и период & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L14}{\texttt{lf\_\allowbreak{}listing\_\allowbreak{}search\_\allowbreak{}idx}} & 0,016 & 0,384 & 24,00 \\ \hline
+UC-03. Место и период & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L15}{\texttt{lf\_\allowbreak{}listing\_\allowbreak{}place\_\allowbreak{}idx}} & 0,017 & 2,153 & 126,65 \\ \hline
+UC-03. Страница каталога & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L16}{\texttt{lf\_\allowbreak{}listing\_\allowbreak{}feed\_\allowbreak{}idx}} & 0,010 & 0,021 & 2,10 \\ \hline
+UC-03. Поиск слова «термос» & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L17}{\texttt{lf\_\allowbreak{}listing\_\allowbreak{}text\_\allowbreak{}idx}} & 0,019 & 2,673 & 140,68 \\ \hline
+UC-03. Получатель уведомления о возврате & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L20}{\texttt{lf\_\allowbreak{}claim\_\allowbreak{}listing\_\allowbreak{}idx}} & 0,004 & 0,281 & 70,25 \\ \hline
+UC-03. Сообщения диалога & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L21}{\texttt{lf\_\allowbreak{}message\_\allowbreak{}history\_\allowbreak{}idx}} & 0,010 & 5,882 & 588,20 \\ \hline
+UC-03. Лимит сообщений за минуту & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L22}{\texttt{lf\_\allowbreak{}message\_\allowbreak{}sender\_\allowbreak{}idx}} & 0,005 & 9,193 & 1838,60 \\ \hline
+UC-04. Очередь открытых жалоб & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L25}{\texttt{lf\_\allowbreak{}complaint\_\allowbreak{}queue\_\allowbreak{}idx}} & 0,064 & 4,038 & 63,09 \\ \hline
+UC-04. Жалобы пользователя & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L26}{\texttt{lf\_\allowbreak{}complaint\_\allowbreak{}reporter\_\allowbreak{}idx}} & 0,005 & 2,221 & 444,20 \\ \hline
+UC-04. Открытый спор по находке & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L27}{\texttt{lf\_\allowbreak{}complaint\_\allowbreak{}listing\_\allowbreak{}idx}} & 0,004 & 0,047 & 11,75 \\ \hline
+\end{longtable}
+\endgroup
 
-Остальные индексы обслуживают запросы, которые сопровождают эти шаги.
+\noindent\textbf{Торги и уведомления}\par
+\begingroup
+\setstretch{1.1}
+\fontsize{11}{14}\selectfont
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-10\tabcolsep-6\arrayrulewidth\relax}
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{0.31\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.27\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.14\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.14\tablecontentwidth}|>{\RaggedRight\arraybackslash}p{0.14\tablecontentwidth}|}
+\hline
+\textbf{Прецедент и запрос} & \textbf{Индекс} & \textbf{С индексом, мс} & \textbf{Без индекса, мс} & \textbf{Без / с} \\ \hline
+\endfirsthead
+\hline
+\textbf{Прецедент и запрос} & \textbf{Индекс} & \textbf{С индексом, мс} & \textbf{Без индекса, мс} & \textbf{Без / с} \\ \hline
+\endhead
+UC-05. Допуски продавца & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L30}{\texttt{lf\_\allowbreak{}permission\_\allowbreak{}applicant\_\allowbreak{}idx}} & 0,012 & 0,153 & 12,75 \\ \hline
+UC-05. Торги к завершению & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L32}{\texttt{lf\_\allowbreak{}auction\_\allowbreak{}due\_\allowbreak{}idx}} & 0,036 & 0,214 & 5,94 \\ \hline
+UC-05. Победившая ставка & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L33}{\texttt{lf\_\allowbreak{}bid\_\allowbreak{}winner\_\allowbreak{}idx}} & 0,007 & 0,039 & 5,57 \\ \hline
+UC-01–05. Последние уведомления & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L36}{\texttt{lf\_\allowbreak{}notification\_\allowbreak{}user\_\allowbreak{}idx}} & 0,010 & 2,552 & 255,20 \\ \hline
+UC-01–05. Очередь отправки уведомлений & \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L37}{\texttt{lf\_\allowbreak{}outbox\_\allowbreak{}pending\_\allowbreak{}idx}} & 0,022 & 0,323 & 14,68 \\ \hline
+\end{longtable}
+\endgroup
+
+\subsection{Что показали планы}
+
+В 21 из 22 сравнений индекс уменьшил медианное время выполнения запроса.
 
 \begin{itemize}
-\item UC-01. Индекс сеансов по пользователю ограничивает массовый отзыв активными сеансами. Индекс токенов по пользователю, назначению и времени поддерживает лимит повторного письма. Индекс заказов по пользователю и убывающему ID выдаёт историю оплаты от новых к старым.
-\item UC-03 и UC-04. Индекс заявок по находке и статусу ускоряет проверку резерва. Индекс сообщений по отправителю и времени помогает проверить минутный лимит. Индекс жалоб по заявителю и ID обслуживает историю в кабинете.
-\item UC-05. Индекс допусков по заявителю и ID обслуживает историю продавца. Уникальный частичный индекс по находке разрешает только один запланированный, активный или приостановленный аукцион.
-\item Все прецеденты. Индекс уведомлений по пользователю и ID выдаёт последние записи кабинета. Индекс очереди доставки по сроку и ID выбирает события, ожидающие отправки. Уникальный индекс исключает повторное событие об истечении одного периода подписки.
+\item Полнотекстовый поиск. План без проверяемого индекса использовал Index Scan, с индексом — Bitmap Heap Scan + Bitmap Index Scan. Число обращений к блокам снизилось с 2 003 до 24, время — с 2,673 до 0,019 мс.
+\item Очередь жалоб. План без проверяемого индекса использовал Seq Scan, с индексом — Index Scan. Число обращений к блокам снизилось с 860 до 13, время — с 4,038 до 0,064 мс.
+\item Выбор победителя. План без проверяемого индекса использовал Bitmap Heap Scan, с индексом — Index Only Scan. Число обращений к блокам снизилось с 6 до 3, время — с 0,039 до 0,007 мс.
+\item Очередь проверки профилей. Медианы 1,366 и 1,364 мс. При отключении индекса PostgreSQL использовал частичный уникальный индекс по пользователю. Оба плана обратились к 360 блокам, что объясняет почти одинаковое время.
 \end{itemize}
 
-Определения сгруппированы по прецедентам в \href{https://github.com/evgrart/Information-system-course-work/blob/main/docs/part2/database/03_indexes.sql}{03\_\allowbreak{}indexes.sql}. Ограничения \texttt{PRIMARY KEY} и \texttt{UNIQUE} сами создают индексы. Запрос поиска строит план под переданные фильтры, чтобы условие публикации позволяло использовать частичные индексы. \href{https://www.postgresql.org/docs/18/indexes-partial.html}{Документация PostgreSQL о частичных индексах}.
+Для очереди уведомлений исходное определение (next\_\allowbreak{}attempt\_\allowbreak{}at, id) дало тот же обход по первичному ключу, что и при удалённом индексе. Медианы составили 0,324 и 0,323 мс. Очередь читается по id, поэтому пересобрали частичный индекс по id для событий, ожидающих доставки. При новом определении измерили 0,022 мс с индексом и 0,323 мс без индекса. \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/validation/outbox-original.txt}{Исходный замер очереди}.
 
-В локальном \texttt{EXPLAIN (ANALYZE, BUFFERS)} при 10 000 карточках PostgreSQL выбрал GIN для текста, отдельные B-tree для места, сочетания типа с категорией и курсора. Выборка открытых объявлений и жалоб использовала частичные индексы очередей, а выбор победителя использовал индекс ставок без сортировки. На трёх подписках планировщик выбрал последовательный просмотр. \sqlcode{explain.sql}{36-L74}{Запросы для EXPLAIN}, \href{https://github.com/evgrart/Information-system-course-work/blob/main/docs/part2/validation/indexes.txt}{полные планы}, \href{https://www.postgresql.org/docs/18/using-explain.html}{документация PostgreSQL об EXPLAIN}.
+Четыре частичных уникальных индекса в 03\_\allowbreak{}indexes.sql ограничивают число открытых проверок, заявок, резервов и аукционов. Их назначение — целостность данных. Эти индексы и индексы первичных и уникальных ключей сохранялись в обоих вариантах. \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L2}{Открытая проверка} · \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L18-L19}{Резерв и заявки} · \href{https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql\#L31}{Действующие торги}.
 
 \section{Результат проверки}
 

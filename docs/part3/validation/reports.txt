@@ -1,4 +1,4 @@
 part1: 43 pages, 9 bookmarks, text within page bounds
-part2: 15 pages, 8 bookmarks, text within page bounds
+part2: 16 pages, 8 bookmarks, text within page bounds
 part3: 18 pages, 7 bookmarks, text within page bounds
 part4: 21 pages, 6 bookmarks, text within page bounds
