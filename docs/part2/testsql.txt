@@ -1,3 +1,11 @@
 ssh -p 2222 s468125@helios.cs.ifmo.ru
 cd ~/poteryashki-course
 psql -X -w -h pg -d studs -v schema=s468125 -f docs/part2/database/demo.sql
+
+psql -X -w -h pg -d studs
+SELECT count(*) AS users    FROM s468125.lf_users;
+SELECT count(*) AS listings FROM s468125.lf_listings;
+SELECT count(*) AS claims   FROM s468125.lf_claims;
+SELECT count(*) AS messages FROM s468125.lf_messages;
+SELECT count(*) AS auctions FROM s468125.lf_auctions;
+SELECT count(*) AS bids     FROM s468125.lf_bids;
