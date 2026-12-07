@@ -60,7 +60,7 @@ ER-модель содержит 26 сущностей. Связь между п
 
 Для каждого запроса сравнили два варианта на одном наборе данных с одинаковыми параметрами. Сначала оставили все индексы, затем удалили только проверяемый индекс. Другие индексы и настройки планировщика сохранились. Для каждого запроса проверили совпадение результатов и восстановили индекс.
 
-В каждой серии сделали три прогрева и 21 замер. В таблицах указана медиана показателя Execution Time из EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) в миллисекундах. Отношение рассчитано как время без индекса, делённое на время с индексом. Для отзыва сеансов измеряли только поиск строк для обновления. Временные границы фиксировали заранее. Для лотов к завершению использовали дату через двое суток после заполнения базы. [Загрузка данных](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/explain_data.sql#L1-L131) · [Запросы и замеры](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/explain.sql#L1-L209) · [Замеры и полные планы](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/validation/indexes.txt) · [Документация EXPLAIN](https://www.postgresql.org/docs/18/sql-explain.html).
+В каждой серии сделали три прогрева и 21 замер. В таблицах указана медиана показателя Execution Time из EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) в миллисекундах. Отношение рассчитано как время без индекса, делённое на время с индексом. Для отзыва сеансов измеряли только поиск строк для обновления. Временные границы фиксировали заранее. Для лотов к завершению использовали дату через двое суток после заполнения базы. [Загрузка данных](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/explain_data.sql#L1-L131) · [Запросы и замеры](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/explain.sql#L1-L205) · [Замеры и полные планы](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/validation/indexes.txt) · [Документация EXPLAIN](https://www.postgresql.org/docs/18/sql-explain.html).
 
 ### Время выполнения
 
@@ -68,51 +68,50 @@ ER-модель содержит 26 сущностей. Связь между п
 
 | Прецедент и запрос | Индекс | С индексом, мс | Без индекса, мс | Без / с |
 | --- | --- | ---: | ---: | ---: |
-| UC-01. Очередь проверки профилей | [`lf_verification_queue_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L3) | 1,366 | 1,364 | 1,00 |
-| UC-01. Сеансы для отзыва | [`lf_refresh_user_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L4) | 0,003 | 4,150 | 1383,33 |
-| UC-01. Повторное письмо | [`lf_verification_token_user_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L5) | 0,005 | 4,417 | 883,40 |
-| UC-01. Действующая подписка | [`lf_subscription_access_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L6) | 0,005 | 0,008 | 1,60 |
-| UC-01. Заказы в кабинете | [`lf_payment_user_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L7) | 0,015 | 2,069 | 137,93 |
-| UC-02. Объявления автора | [`lf_listing_author_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L10) | 0,005 | 7,093 | 1418,60 |
-| UC-02. Очередь модерации | [`lf_listing_moderation_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L11) | 1,721 | 12,903 | 7,50 |
+| UC-01. Сеансы для отзыва | [`lf_refresh_user_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L3) | 0,004 | 5,727 | 1431,75 |
+| UC-01. Повторное письмо | [`lf_verification_token_user_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L4) | 0,008 | 6,745 | 843,13 |
+| UC-01. Действующая подписка | [`lf_subscription_access_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L5) | 0,007 | 0,012 | 1,71 |
+| UC-01. Заказы в кабинете | [`lf_payment_user_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L6) | 0,029 | 4,039 | 139,28 |
+| UC-02. Объявления автора | [`lf_listing_author_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L9) | 0,008 | 9,253 | 1156,63 |
+| UC-02. Очередь модерации | [`lf_listing_moderation_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L10) | 1,966 | 12,615 | 6,42 |
 
 #### Поиск, возврат и споры
 
 | Прецедент и запрос | Индекс | С индексом, мс | Без индекса, мс | Без / с |
 | --- | --- | ---: | ---: | ---: |
-| UC-03. Тип, категория и период | [`lf_listing_search_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L14) | 0,016 | 0,384 | 24,00 |
-| UC-03. Место и период | [`lf_listing_place_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L15) | 0,017 | 2,153 | 126,65 |
-| UC-03. Страница каталога | [`lf_listing_feed_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L16) | 0,010 | 0,021 | 2,10 |
-| UC-03. Поиск слова «термос» | [`lf_listing_text_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L17) | 0,019 | 2,673 | 140,68 |
-| UC-03. Получатель уведомления о возврате | [`lf_claim_listing_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L20) | 0,004 | 0,281 | 70,25 |
-| UC-03. Сообщения диалога | [`lf_message_history_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L21) | 0,010 | 5,882 | 588,20 |
-| UC-03. Лимит сообщений за минуту | [`lf_message_sender_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L22) | 0,005 | 9,193 | 1838,60 |
-| UC-04. Очередь открытых жалоб | [`lf_complaint_queue_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L25) | 0,064 | 4,038 | 63,09 |
-| UC-04. Жалобы пользователя | [`lf_complaint_reporter_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L26) | 0,005 | 2,221 | 444,20 |
-| UC-04. Открытый спор по находке | [`lf_complaint_listing_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L27) | 0,004 | 0,047 | 11,75 |
+| UC-03. Тип, категория и период | [`lf_listing_search_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L13) | 0,016 | 0,410 | 25,63 |
+| UC-03. Место и период | [`lf_listing_place_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L14) | 0,017 | 2,113 | 124,29 |
+| UC-03. Страница каталога | [`lf_listing_feed_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L15) | 0,010 | 0,021 | 2,10 |
+| UC-03. Поиск слова «термос» | [`lf_listing_text_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L16) | 0,019 | 2,653 | 139,63 |
+| UC-03. Получатель уведомления о возврате | [`lf_claim_listing_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L19) | 0,004 | 0,281 | 70,25 |
+| UC-03. Сообщения диалога | [`lf_message_history_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L20) | 0,010 | 5,861 | 586,10 |
+| UC-03. Лимит сообщений за минуту | [`lf_message_sender_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L21) | 0,005 | 9,067 | 1813,40 |
+| UC-04. Очередь открытых жалоб | [`lf_complaint_queue_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L24) | 0,065 | 3,984 | 61,29 |
+| UC-04. Жалобы пользователя | [`lf_complaint_reporter_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L25) | 0,005 | 2,223 | 444,60 |
+| UC-04. Открытый спор по находке | [`lf_complaint_listing_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L26) | 0,004 | 0,047 | 11,75 |
 
 #### Торги и уведомления
 
 | Прецедент и запрос | Индекс | С индексом, мс | Без индекса, мс | Без / с |
 | --- | --- | ---: | ---: | ---: |
-| UC-05. Допуски продавца | [`lf_permission_applicant_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L30) | 0,012 | 0,153 | 12,75 |
-| UC-05. Торги к завершению | [`lf_auction_due_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L32) | 0,036 | 0,214 | 5,94 |
-| UC-05. Победившая ставка | [`lf_bid_winner_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L33) | 0,007 | 0,039 | 5,57 |
-| UC-01–05. Последние уведомления | [`lf_notification_user_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L36) | 0,010 | 2,552 | 255,20 |
-| UC-01–05. Очередь отправки уведомлений | [`lf_outbox_pending_idx`](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L37) | 0,022 | 0,323 | 14,68 |
+| UC-05. Допуски продавца | [`lf_permission_applicant_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L29) | 0,012 | 0,151 | 12,58 |
+| UC-05. Торги к завершению | [`lf_auction_due_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L31) | 0,036 | 0,213 | 5,92 |
+| UC-05. Победившая ставка | [`lf_bid_winner_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L32) | 0,007 | 0,039 | 5,57 |
+| UC-01–05. Последние уведомления | [`lf_notification_user_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L35) | 0,010 | 2,556 | 255,60 |
+| UC-01–05. Очередь отправки уведомлений | [`lf_outbox_pending_idx`](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L36) | 0,021 | 0,322 | 15,33 |
 
 ### Что показали планы
 
-В 21 из 22 сравнений индекс уменьшил медианное время выполнения запроса.
+Медианное время выполнения сократилось для всех проверенных индексов (21 из 21).
 
-- Полнотекстовый поиск. План без проверяемого индекса использовал Index Scan, с индексом — Bitmap Heap Scan + Bitmap Index Scan. Число обращений к блокам снизилось с 2 003 до 24, время — с 2,673 до 0,019 мс.
-- Очередь жалоб. План без проверяемого индекса использовал Seq Scan, с индексом — Index Scan. Число обращений к блокам снизилось с 860 до 13, время — с 4,038 до 0,064 мс.
-- Выбор победителя. План без проверяемого индекса использовал Bitmap Heap Scan, с индексом — Index Only Scan. Число обращений к блокам снизилось с 6 до 3, время — с 0,039 до 0,007 мс.
-- Очередь проверки профилей. Медианы 1,366 и 1,364 мс. При отключении индекса PostgreSQL использовал частичный уникальный индекс по пользователю. Оба плана обратились к 360 блокам, что объясняет почти одинаковое время.
+- Полнотекстовый поиск. План без проверяемого индекса использовал Index Scan, с индексом — Bitmap Heap Scan + Bitmap Index Scan. Число обращений к блокам — 2 003 без индекса и 24 с ним. Время — 2,653 и 0,019 мс соответственно.
+- Очередь жалоб. План без проверяемого индекса использовал Seq Scan, с индексом — Index Scan. Число обращений к блокам — 860 без индекса и 13 с ним. Время — 3,984 и 0,065 мс соответственно.
+- Выбор победителя. План без проверяемого индекса использовал Bitmap Heap Scan, с индексом — Index Only Scan. Число обращений к блокам — 6 без индекса и 3 с ним. Время — 0,039 и 0,007 мс соответственно.
+- Отдельный индекс очереди проверки профилей удалили по результатам предыдущего замера. Медианы составили 1,366 мс с индексом и 1,364 мс без него. Оба плана обращались к 360 блокам. Для выборки открытых проверок PostgreSQL использует сохранённый частичный уникальный индекс по пользователю. [Предыдущий замер](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/validation/indexes.txt#L39).
 
-Для очереди уведомлений исходное определение (next_attempt_at, id) дало тот же обход по первичному ключу, что и при удалённом индексе. Медианы составили 0,324 и 0,323 мс. Очередь читается по id, поэтому пересобрали частичный индекс по id для событий, ожидающих доставки. При новом определении измерили 0,022 мс с индексом и 0,323 мс без индекса. [Исходный замер очереди](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/validation/outbox-original.txt).
+Для очереди уведомлений исходное определение (next_attempt_at, id) дало тот же обход по первичному ключу, что и при удалённом индексе. Медианы составили 0,324 и 0,323 мс. Очередь читается по id, поэтому пересобрали частичный индекс по id для событий, ожидающих доставки. При новом определении повторный замер дал 0,021 мс с индексом и 0,322 мс без индекса. [Исходный замер очереди](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/validation/outbox-original.txt).
 
-Четыре частичных уникальных индекса в 03_indexes.sql ограничивают число открытых проверок, заявок, резервов и аукционов. Их назначение — целостность данных. Эти индексы и индексы первичных и уникальных ключей сохранялись в обоих вариантах. [Открытая проверка](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L2) · [Резерв и заявки](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L18-L19) · [Действующие торги](https://github.com/evgrart/Information-system-course-work/blob/2fdcb530b83ceea3c33ea261df3137728400ae8f/docs/part2/database/03_indexes.sql#L31).
+Четыре частичных уникальных индекса в 03_indexes.sql ограничивают число открытых проверок, заявок, резервов и аукционов. Их назначение — целостность данных. Эти индексы и индексы первичных и уникальных ключей сохранялись в обоих вариантах. [Открытая проверка](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L2) · [Резерв и заявки](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L17-L18) · [Действующие торги](https://github.com/evgrart/Information-system-course-work/blob/213499c09fabfe0fb680f7868975ef4056870bee/docs/part2/database/03_indexes.sql#L30).
 
 ## 5. Результат проверки
 
