@@ -62,22 +62,6 @@ BEGIN
     RETURN NEW;
 END $$;
 CREATE TRIGGER lf_user_block_auctions AFTER UPDATE ON lf_users FOR EACH ROW EXECUTE FUNCTION lf_blocked_auctions();
-CREATE FUNCTION lf_verification_guard() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
-DECLARE v_actor bigint;
-BEGIN
-    IF NEW.state<>'pending' THEN
-      v_actor:=nullif(current_setting('lf.actor_id',true),'')::bigint;
-      PERFORM lf_assert_moderator(v_actor);
-      IF v_actor=NEW.user_id THEN RAISE EXCEPTION 'Нельзя рассматривать собственный профиль'; END IF;
-      IF NEW.state='approved' THEN
-        UPDATE lf_users SET state='verified' WHERE id=NEW.user_id AND email_confirmed_at IS NOT NULL AND state='pending';
-        IF NOT FOUND THEN RAISE EXCEPTION 'Почта не подтверждена или профиль уже рассмотрен'; END IF;
-      END IF;
-    END IF;
-    RETURN NEW;
-END $$;
-CREATE TRIGGER lf_verification_guard BEFORE INSERT OR UPDATE ON lf_verifications
-    FOR EACH ROW EXECUTE FUNCTION lf_verification_guard();
 CREATE FUNCTION lf_consume_token(p_hash varchar,p_purpose varchar) RETURNS bigint
 LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 DECLARE v_token lf_verification_tokens%ROWTYPE;
@@ -202,23 +186,6 @@ BEGIN
     RETURN v_transfer;
 END $$;
 CREATE TRIGGER lf_message_guard BEFORE INSERT OR UPDATE ON lf_messages FOR EACH ROW EXECUTE FUNCTION lf_message_guard();
-CREATE FUNCTION lf_transfer_guard() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
-BEGIN
-    IF TG_OP='UPDATE' AND (NEW.claim_id<>OLD.claim_id OR OLD.completed_at IS NOT NULL) THEN
-      RAISE EXCEPTION 'Завершённая передача и её участники неизменяемы';
-    END IF;
-    IF TG_OP='INSERT' AND (NEW.finder_confirmed_at IS NOT NULL OR NEW.owner_confirmed_at IS NOT NULL OR
-      NOT EXISTS (SELECT 1 FROM lf_claims WHERE id=NEW.claim_id AND state='accepted')) THEN
-      RAISE EXCEPTION 'Передача создаётся только после согласования заявки';
-    END IF;
-    IF NEW.moderator_id IS NOT NULL THEN
-      PERFORM lf_assert_moderator(NEW.moderator_id);
-      IF EXISTS (SELECT 1 FROM lf_claims c JOIN lf_listings l ON l.id=c.listing_id WHERE c.id=NEW.claim_id
-        AND NEW.moderator_id IN (c.claimant_id,l.author_id)) THEN RAISE EXCEPTION 'Саморазрешение спора запрещено'; END IF;
-    END IF;
-    RETURN NEW;
-END $$;
-CREATE TRIGGER lf_transfer_guard BEFORE INSERT OR UPDATE ON lf_transfers FOR EACH ROW EXECUTE FUNCTION lf_transfer_guard();
 CREATE TRIGGER lf_transfer_audit AFTER INSERT OR UPDATE ON lf_transfers FOR EACH ROW EXECUTE FUNCTION lf_audit_change();
 CREATE TRIGGER lf_transfer_delete_guard BEFORE DELETE OR TRUNCATE ON lf_transfers
     FOR EACH STATEMENT EXECUTE FUNCTION lf_immutable();

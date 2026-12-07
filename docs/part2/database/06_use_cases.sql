@@ -29,7 +29,8 @@ CREATE OR REPLACE TRIGGER lf_listing_guard BEFORE INSERT OR UPDATE ON lf_listing
 
 -- UC-02, шаги 8–9 и A3. Решение и событие для уведомления сохраняются вместе.
 CREATE OR REPLACE FUNCTION lf_review_listing(p_listing bigint, p_moderator bigint, p_approve boolean)
-RETURNS void LANGUAGE plpgsql SET search_path FROM CURRENT SET lf.actor_id = '' AS $$
+RETURNS void LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+DECLARE v_actor text := coalesce(current_setting('lf.actor_id', true), '');
 BEGIN
     IF p_approve IS NULL THEN
         RAISE EXCEPTION 'Укажите решение по объявлению';
@@ -45,12 +46,14 @@ BEGIN
     END IF;
     INSERT INTO lf_outbox_events(kind,aggregate_id,payload)
     VALUES ('listing.reviewed',p_listing,jsonb_build_object('approved',p_approve));
+    PERFORM set_config('lf.actor_id', v_actor, true);
 END $$;
 
 -- UC-03, шаги 3–4. Допуск проверяет lf_claim_guard, заявку и диалог создаёт один вызов.
 CREATE OR REPLACE FUNCTION lf_open_claim(p_listing bigint, p_claimant bigint, p_evidence text)
-RETURNS bigint LANGUAGE plpgsql SET search_path FROM CURRENT SET lf.actor_id = '' AS $$
+RETURNS bigint LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 DECLARE v_claim bigint;
+        v_actor text := coalesce(current_setting('lf.actor_id', true), '');
 BEGIN
     PERFORM set_config('lf.actor_id', p_claimant::text, true);
     INSERT INTO lf_claims(listing_id,claimant_id,evidence)
@@ -58,6 +61,7 @@ BEGIN
     INSERT INTO lf_conversations(claim_id) VALUES (v_claim);
     INSERT INTO lf_outbox_events(kind,aggregate_id,payload)
     VALUES ('claim.created',v_claim,jsonb_build_object('listing_id',p_listing));
+    PERFORM set_config('lf.actor_id', v_actor, true);
     RETURN v_claim;
 END $$;
 

@@ -1,23 +1,36 @@
--- UC-01 A3. Повторная подача создаёт новую заявку и сохраняет старое решение.
-CREATE OR REPLACE TRIGGER lf_verification_decision_immutable
-    BEFORE UPDATE OR DELETE ON lf_verifications
-    FOR EACH ROW WHEN (OLD.state <> 'pending')
-    EXECUTE FUNCTION lf_immutable();
-
 -- UC-03, шаги 4–6. Связь с заявкой определяет участников закрытого диалога.
 CREATE OR REPLACE TRIGGER lf_conversation_claim_immutable
     BEFORE UPDATE OF claim_id ON lf_conversations
     FOR EACH ROW WHEN (OLD.claim_id IS DISTINCT FROM NEW.claim_id)
     EXECUTE FUNCTION lf_immutable();
 
--- UC-03 A5. После первого подтверждения обычная отмена недоступна.
-CREATE OR REPLACE TRIGGER lf_transfer_confirmation_immutable
-    BEFORE UPDATE OF finder_confirmed_at, owner_confirmed_at ON lf_transfers
-    FOR EACH ROW WHEN (
-        (OLD.finder_confirmed_at IS NOT NULL AND OLD.finder_confirmed_at IS DISTINCT FROM NEW.finder_confirmed_at)
-        OR (OLD.owner_confirmed_at IS NOT NULL AND OLD.owner_confirmed_at IS DISTINCT FROM NEW.owner_confirmed_at)
-    )
-    EXECUTE FUNCTION lf_immutable();
+CREATE OR REPLACE FUNCTION lf_transfer_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+BEGIN
+    IF TG_OP='UPDATE' THEN
+      -- UC-03 A5. После первого подтверждения обычная отмена недоступна.
+      IF (OLD.finder_confirmed_at IS NOT NULL AND OLD.finder_confirmed_at IS DISTINCT FROM NEW.finder_confirmed_at)
+         OR (OLD.owner_confirmed_at IS NOT NULL AND OLD.owner_confirmed_at IS DISTINCT FROM NEW.owner_confirmed_at) THEN
+        RAISE EXCEPTION 'Изменение истории запрещено';
+      END IF;
+      IF NEW.claim_id<>OLD.claim_id OR OLD.completed_at IS NOT NULL THEN
+        RAISE EXCEPTION 'Завершённая передача и её участники неизменяемы';
+      END IF;
+    END IF;
+    IF TG_OP='INSERT' AND (NEW.finder_confirmed_at IS NOT NULL OR NEW.owner_confirmed_at IS NOT NULL OR
+      NOT EXISTS (SELECT 1 FROM lf_claims WHERE id=NEW.claim_id AND state='accepted')) THEN
+      RAISE EXCEPTION 'Передача создаётся только после согласования заявки';
+    END IF;
+    IF NEW.moderator_id IS NOT NULL THEN
+      PERFORM lf_assert_moderator(NEW.moderator_id);
+      IF EXISTS (SELECT 1 FROM lf_claims c JOIN lf_listings l ON l.id=c.listing_id WHERE c.id=NEW.claim_id
+        AND NEW.moderator_id IN (c.claimant_id,l.author_id)) THEN RAISE EXCEPTION 'Саморазрешение спора запрещено'; END IF;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE OR REPLACE TRIGGER lf_transfer_guard BEFORE INSERT OR UPDATE ON lf_transfers
+    FOR EACH ROW EXECUTE FUNCTION lf_transfer_guard();
 
 -- Повтор того же подтверждения сохраняет исходную отметку.
 CREATE OR REPLACE FUNCTION lf_confirm_transfer(p_transfer bigint,p_user bigint) RETURNS boolean

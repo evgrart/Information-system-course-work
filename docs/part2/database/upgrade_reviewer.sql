@@ -10,20 +10,8 @@ DO $$ BEGIN
    RAISE EXCEPTION 'Отсутствует маркер курсовой; обновление запрещено';
  END IF;
 END $$;
-CREATE OR REPLACE FUNCTION lf_verification_guard() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
-DECLARE v_actor bigint;
-BEGIN
-    IF NEW.state<>'pending' THEN
-      v_actor:=nullif(current_setting('lf.actor_id',true),'')::bigint;
-      PERFORM lf_assert_moderator(v_actor);
-      IF v_actor=NEW.user_id THEN RAISE EXCEPTION 'Нельзя рассматривать собственный профиль'; END IF;
-      IF NEW.state='approved' THEN
-        UPDATE lf_users SET state='verified' WHERE id=NEW.user_id AND email_confirmed_at IS NOT NULL AND state='pending';
-        IF NOT FOUND THEN RAISE EXCEPTION 'Почта не подтверждена или профиль уже рассмотрен'; END IF;
-      END IF;
-    END IF;
-    RETURN NEW;
-END $$;
+\ir verification_guard.sql
+DROP TRIGGER IF EXISTS lf_verification_decision_immutable ON lf_verifications;
 ALTER TABLE lf_verifications DROP COLUMN IF EXISTS reviewer_id;
 DO $$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='lf_verifications'::regclass
