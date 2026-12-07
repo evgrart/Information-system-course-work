@@ -14,6 +14,7 @@ import java.util.*;
 
 @Component
 public class WebTokens {
+    public static final int ACCESS_TTL_SECONDS = 900;
     private final JwtEncoder encoder;
     private final JwtDecoder decoder;
     private final boolean secure;
@@ -30,11 +31,11 @@ public class WebTokens {
     public String access(WebIdentity identity) {
         Instant now = Instant.now();
         var claims = JwtClaimsSet.builder().issuer("poteryashki").subject(Long.toString(identity.userId()))
-                .issuedAt(now).expiresAt(now.plusSeconds(900)).claim("sid", identity.sessionId()).claim("ver", identity.tokenVersion()).build();
+                .issuedAt(now).expiresAt(now.plusSeconds(ACCESS_TTL_SECONDS)).claim("sid", identity.sessionId()).claim("ver", identity.tokenVersion()).build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
     }
     public void issue(HttpServletResponse response, WebSessions.Issued issued) {
-        cookie(response, "LF_ACCESS", access(issued.identity()), 900);
+        cookie(response, "LF_ACCESS", access(issued.identity()), ACCESS_TTL_SECONDS);
         cookie(response, "LF_REFRESH", issued.refreshToken(), 30 * 86400);
         cookie(response, "LF_CSRF", "", 0);
     }

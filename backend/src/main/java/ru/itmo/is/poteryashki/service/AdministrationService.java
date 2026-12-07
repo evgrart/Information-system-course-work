@@ -17,9 +17,15 @@ public class AdministrationService {
     public long complain(long actor,Long listing,Long user,String reason) {
         access.actor(actor,false);
         require((listing==null)!=(user==null) && reason!=null && !reason.isBlank(),"One complaint target and reason required");
-        if (listing!=null) require(store.exists("select exists(select 1 from lf_listings l where l.id=? and (l.author_id=? or exists(select 1 from lf_claims c where c.listing_id=l.id and c.claimant_id=?)))",listing,actor,actor)
-                || hasPaid(actor),"Subscription or participation required");
-        else require(hasPaid(actor),"Subscription required");
+        if (listing != null) {
+            store.one("select id from lf_listings where id=? for update", listing);
+            require(store.exists("""
+                    select exists(select 1 from lf_listings l where l.id=? and
+                        (l.author_id=? or exists(select 1 from lf_claims c where c.listing_id=l.id and c.claimant_id=?)))
+                    """, listing, actor, actor) || hasPaid(actor), "Subscription or participation required");
+        } else {
+            require(hasPaid(actor), "Subscription required");
+        }
         return store.id("insert into lf_complaints(reporter_id,listing_id,reported_user_id,reason) values (?,?,?,?) returning id",actor,listing,user,reason);
     }
     public void reviewComplaint(long moderator,long complaint,boolean resolved,String reason) {

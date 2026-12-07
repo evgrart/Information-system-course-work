@@ -8,13 +8,13 @@
 | --- | --- | --- |
 | Этап 1 | [Отчёт](docs/part1/report.pdf) | [LaTeX](docs/part1/report.tex), [сборка](docs/part1/README.md) |
 | Этап 2 | [Отчёт](docs/part2/report.pdf) | [Материалы](docs/part2), [SQL](docs/part2/database) |
-| Этап 3 | [Отчёт](docs/part3/report.pdf) | [LaTeX](docs/part3/report.tex) |
+| Этап 3 | [Отчёт](docs/part3/report.pdf), [кратко об изменениях](docs/part3/changes.pdf) | [LaTeX](docs/part3/report.tex), [демонстрация на Гелиосе](backend/README.md#гелиос) |
 | Этап 4 | [Отчёт](docs/part4/report.pdf) | [LaTeX](docs/part4/report.tex) |
 | Презентация | [PDF](docs/part4/presentation/presentation.pdf) | [HTML](docs/part4/presentation/presentation.html), [сценарий защиты](docs/part4/presentation/defense.md) |
 
-Приложение и средства сопровождения написаны на **Java 17**. Spring Boot 3.5.16, Spring MVC, Thymeleaf, Spring Security, Spring Data JPA/Hibernate, JdbcTemplate, Jakarta Validation, BCrypt, Lombok. Веб-страницы — HTML/CSS без прикладного JavaScript. PostgreSQL хранит предметную модель; критичные переходы выполняются функциями PL/pgSQL. Сборка — Gradle Wrapper 8.14.3.
+Приложение и средства сопровождения написаны на **Java 17**. Spring Boot 3.5.16, Spring MVC, Thymeleaf, Spring Security, Spring Data JPA/Hibernate, JdbcTemplate, Jakarta Validation, BCrypt, Lombok и springdoc OpenAPI. Веб-страницы — HTML/CSS без прикладного JavaScript. PostgreSQL хранит предметную модель; критичные переходы выполняются функциями PL/pgSQL. Сборка — Gradle Wrapper 8.14.3.
 
-Первый этап содержит описание предметной области, 10 функциональных и 6 нефункциональных требований, три роли доступа и пять подробных прецедентов с взаимодействием участников. Для каждого процесса построена отдельная диаграмма; общая архитектура показывает приложение, PostgreSQL, файлы и доступ через helios. Второй этап — 27 таблиц, 41 внешний ключ, связь пользователей и ролей M:N, ограничения, триггеры, индексы и функции. Третий — 27 JPA-сущностей, вызовы функций и процедур PostgreSQL, семь предметных сервисов, транзакции и внутренние уведомления. [Backend](backend), [SQL](docs/part2/database), [модели](docs/part2/model), [диаграммы классов](docs/part3/uml).
+Первый этап содержит описание предметной области, 10 функциональных и 6 нефункциональных требований, три роли доступа и пять подробных прецедентов с взаимодействием участников. Для каждого процесса построена отдельная диаграмма; общая архитектура показывает приложение, PostgreSQL, файлы и доступ через helios. Второй этап — 27 таблиц, 41 внешний ключ, связь пользователей и ролей M:N, ограничения, триггеры, индексы и функции. Третий — 27 JPA-сущностей, вызовы функций и процедур PostgreSQL, семь предметных сервисов, транзакции, внутренние уведомления и REST API. При обычном запуске доступен Swagger UI на `http://127.0.0.1:18081/swagger-ui.html`. [Backend](backend), [SQL](docs/part2/database), [модели](docs/part2/model), [диаграммы классов](docs/part3/uml).
 
 Сборка из корня проекта в Windows:
 

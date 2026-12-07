@@ -3,6 +3,9 @@ package ru.itmo.is.poteryashki.web;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
 import ru.itmo.is.poteryashki.persistence.SqlStore;
 import ru.itmo.is.poteryashki.service.AccountService;
 import java.security.SecureRandom;
@@ -15,6 +18,18 @@ public class WebSessions {
     private final AccountService accounts;
     private final LoginThrottle throttle;
     public record Issued(WebIdentity identity, String refreshToken) {}
+    @Transactional(readOnly = true)
+    public UsernamePasswordAuthenticationToken authentication(Jwt token) {
+        if (!(token.getClaim("sid") instanceof Number session)
+                || !(token.getClaim("ver") instanceof Number version)) {
+            throw new IllegalArgumentException("Invalid session claims");
+        }
+        var identity = identity(Long.parseLong(token.getSubject()), session.longValue(), version.intValue());
+        var authorities = identity.roles().stream()
+                .map(role -> new SimpleGrantedAuthority("ROLE_" + role.toUpperCase(Locale.ROOT)))
+                .toList();
+        return UsernamePasswordAuthenticationToken.authenticated(identity, null, authorities);
+    }
     public Issued login(String email, String password) {
         throttle.check(email);
         AccountService.Identity identity;

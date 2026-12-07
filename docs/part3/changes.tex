@@ -1,0 +1,33 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{DejaVu Sans Mono}
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\usepackage[margin=24mm]{geometry}
+\usepackage{xurl}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={Потеряшки. Изменения этапа 3}}
+\pagestyle{empty}
+
+\begin{document}
+\section*{Потеряшки. Изменения этапа 3}
+
+Шубин Егор и Евграфов Артём, группа P3309
+
+\begin{itemize}
+  \item На Java 17 и Spring Boot добавили REST API и Swagger UI. Описали 70 операций по пяти прецедентам первого этапа.
+  \item REST проверяет Bearer JWT и использует общие с HTML сервисы. Оплата, резервирование, возврат, рассмотрение жалоб и завершение аукционов выполняются через функции и процедуры PostgreSQL второго этапа.
+  \item Бэкенд работает на Гелиосе со схемой \texttt{s468125}. Все 120 тестов бэкенда прошли. На сервере проверены вход, поиск на 100\,007 объявлениях и выдача аукционов.
+\end{itemize}
+
+\noindent\textbf{Запуск демонстрации}
+\begin{verbatim}
+ssh -NT -p 2222 -L 18085:127.0.0.1:18081 \
+  s468125@helios.cs.ifmo.ru
+\end{verbatim}
+
+\noindent Откройте \href{http://127.0.0.1:18085/swagger-ui.html}{Swagger UI}.
+Войдите через \nolinkurl{/api/v1/auth/login} и вставьте \texttt{accessToken} в \textbf{Authorize}.
+
+\end{document}

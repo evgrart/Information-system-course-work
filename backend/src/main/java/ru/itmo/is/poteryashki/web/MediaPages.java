@@ -1,4 +1,6 @@
 package ru.itmo.is.poteryashki.web;
+
+import ru.itmo.is.poteryashki.service.CourseQueries;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -7,7 +9,7 @@ import java.io.IOException;
 
 @RestController @RequiredArgsConstructor
 public class MediaPages {
-    private final WebQueries queries;private final PrivateFiles files;
+    private final CourseQueries queries;private final PrivateFiles files;
     @GetMapping("/media/photos/{id}") ResponseEntity<byte[]> photo(@AuthenticationPrincipal WebIdentity me,@PathVariable long id)throws IOException{
         var photo=queries.photo(me.userId(),id);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.parseMediaType(photo.get("media_type").toString())).body(files.read(photo.get("object_key").toString()));
     }

@@ -11,7 +11,7 @@ import java.util.UUID;
 
 @Controller @RequiredArgsConstructor
 public class MainPages {
-    private final WebQueries queries;
+    private final CourseQueries queries;
     private final AdministrationService admin;
     private final SubscriptionService subscriptions;
     private final PrivateMailbox mail;

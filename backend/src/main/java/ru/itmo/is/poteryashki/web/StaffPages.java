@@ -11,7 +11,7 @@ import java.time.LocalDate;
 
 @Controller @RequiredArgsConstructor
 public class StaffPages {
-    private final WebQueries queries;private final AccountService accounts;private final ListingService listings;
+    private final CourseQueries queries;private final AccountService accounts;private final ListingService listings;
     private final AuctionService auctions;private final AdministrationService admin;private final ReturnService returns;
     @GetMapping("/staff") String staff(@AuthenticationPrincipal WebIdentity me,@RequestParam(defaultValue="profiles") String tab,@RequestParam(required=false) Long before,Model m){
         m.addAttribute("tab",tab);m.addAttribute("rows",switch(tab){

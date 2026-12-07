@@ -67,10 +67,18 @@ public class AccountService {
         store.update("insert into lf_notifications(user_id,kind,body) select user_id,'profile.reviewed',? from lf_verifications where id=?",approve?"Профиль одобрен":("Профиль отклонён: "+reason),verification);
     }
     public long submitProfile(long user) {
+        return submitProfile(user, null);
+    }
+    public long submitProfile(long user, String displayName) {
         access.audit(user);
         var row=store.one("select state,email_confirmed_at from lf_users where id=? for update",user);
         require(row.get("state").equals("pending") && row.get("email_confirmed_at")!=null,"Confirmed pending profile required");
-        require(!store.exists("select exists(select 1 from lf_verifications where user_id=? and state='pending')",user),"Profile already awaiting review");
+        if (displayName != null) {
+            if (displayName.isBlank() || displayName.length() > 80) throw new IllegalArgumentException("Invalid display name");
+            store.update("update lf_users set display_name=? where id=?", displayName.strip(), user);
+        }
+        var pending=store.rows("select id from lf_verifications where user_id=? and state='pending'",user);
+        if (!pending.isEmpty()) return owner(pending.get(0),"id");
         return store.id("insert into lf_verifications(user_id) values (?) returning id",user);
     }
     private String issueToken(long user,String purpose) {

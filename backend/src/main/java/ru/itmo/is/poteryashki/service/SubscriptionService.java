@@ -32,6 +32,16 @@ public class SubscriptionService {
         require(owner(row,"user_id")==actor,"Not your payment order");
         return functions.activateSubscription(order,"demo:"+event,(BigDecimal)row.get("amount"),row.get("currency").toString());
     }
+    public void cancelOrder(long actor, long order) {
+        store.one("select id from lf_users where id=? for update", actor);
+        access.actor(actor, false);
+        var row = store.one("select user_id,state from lf_payment_orders where id=?", order);
+        require(owner(row, "user_id") == actor, "Not your payment order");
+        if ("cancelled".equals(row.get("state"))) return;
+        if (store.update("update lf_payment_orders set state='cancelled' where id=? and state='pending'", order) != 1) {
+            throw new IllegalArgumentException("Only a pending order can be cancelled");
+        }
+    }
     public List<Map<String,Object>> periods(long actor) {
         access.actor(actor,false);
         return store.rows("select starts_at,ends_at from lf_subscriptions where user_id=? order by starts_at",actor);

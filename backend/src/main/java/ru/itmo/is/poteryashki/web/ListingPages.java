@@ -12,10 +12,10 @@ import java.io.IOException;
 
 @Controller @RequiredArgsConstructor
 public class ListingPages {
-    private final WebQueries queries;
+    private final CourseQueries queries;
     private final ListingService listings;
     private final ReturnService returns;
-    private final PrivateFiles files;
+    private final FileUploads uploads;
     public record ListingForm(String kind,long category,long location,String title,String description,String eventAt,String eventUntil,Long custodian,String officialAt){
         ListingService.Draft draft(){return new ListingService.Draft(kind,category,location,title,description,UiText.time(eventAt),time(eventUntil),custodian,time(officialAt));}
         private java.time.OffsetDateTime time(String value){return value==null||value.isBlank()?null:UiText.time(value);}
@@ -35,8 +35,8 @@ public class ListingPages {
     @PostMapping("/listings/{id}/archive") String archive(@AuthenticationPrincipal WebIdentity me,@PathVariable long id){listings.archive(me.userId(),id);return "redirect:/account";}
     @PostMapping("/listings/{id}/attributes") String attributes(@AuthenticationPrincipal WebIdentity me,@PathVariable long id,@RequestParam String name,@RequestParam String value){listings.putPrivateAttribute(me.userId(),id,name,value);return "redirect:/listings/"+id+"/edit";}
     @PostMapping("/listings/{id}/photos") String photo(@AuthenticationPrincipal WebIdentity me,@PathVariable long id,@RequestParam MultipartFile file,@RequestParam int position)throws IOException{
-        queries.ownedListing(me.userId(),id);var object=files.image(file,"listings/"+id);
-        try{listings.attachImage(me.userId(),id,object.key(),object.type(),object.size(),position);}catch(RuntimeException e){files.delete(object.key());throw e;}return "redirect:/listings/"+id+"/edit";
+        uploads.photo(me.userId(),id,file,position);
+        return "redirect:/listings/"+id+"/edit";
     }
     @PostMapping("/listings/{id}/claims") String claim(@AuthenticationPrincipal WebIdentity me,@PathVariable long id,@RequestParam String evidence){returns.claim(me.userId(),id,evidence);return "redirect:/claims";}
 }

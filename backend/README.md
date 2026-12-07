@@ -1,41 +1,67 @@
-# Backend «Потеряшки»
+# Бэкенд «Потеряшек»
 
-Java 17, Spring Boot 3.5.16, Spring Data JPA/Hibernate, JdbcTemplate, Jakarta Validation, BCrypt, Lombok. PostgreSQL — модель второго этапа. Gradle Wrapper 8.14.3.
+Java 17, Spring Boot 3.5.16, Spring MVC, Spring Security, Spring Data JPA, JdbcTemplate, Jakarta Validation и PostgreSQL. Gradle Wrapper 8.14.3. Документацию REST API генерирует springdoc.
 
-Третий этап реализует сервисы и слой хранения. Сервисы вызываются через Spring-контекст; actor — доверенный идентификатор, который будущий контроллер получит из проверенной сессии. HTTP-сервер на этом этапе не запускается.
+## Запуск
 
-Из каталога backend:
-
-```powershell
-$env:JAVA_HOME='C:\Users\minec\.jdks\corretto-17.0.14'
-.\gradlew.bat test bootJar :tooling:test :tooling:toolJar
-```
-
-Обычная команда test выполняет локальный тест именования и пропускает интеграционные сценарии. Для всех 45 тестов с PostgreSQL из корня курсовой:
-
-```powershell
-& "$env:JAVA_HOME\bin\java.exe" -Xmx256m -jar tooling/build/libs/course-tools.jar verify
-```
-
-Команда создаёт одноразовый набор lf3check_*, подключает PostgreSQL по SSH-туннелю и проверяет сохранность исходных объектов и последовательностей. SSH-пароль вводится скрыто; ключ сервера проверяется по known_hosts. Требуется предварительно собрать toolJar. [Средства сопровождения](../tooling).
-
-| Переменная | Назначение |
-| --- | --- |
-| DB_URL | JDBC URL; по умолчанию pg/studs, currentSchema=s465826 |
-| DB_USER | PostgreSQL role; по умолчанию s465826 |
-| DB_PASSWORD | Пароль PostgreSQL; Java-launcher может прочитать .pgpass |
-| DB_PREFIX | lf_ для курсовой; lf3check_ для одноразовой проверки |
-| APP_DEMO | true для демонстрации чтения через сервисы |
-| RUN_DB_TESTS | true включает тесты БД; допустимо только с lf3check_* |
-
-JAR: build/libs/poteryashki.jar. На helios из каталога курсовой:
+Выполните из корня проекта на локальном PostgreSQL с правом создать учебную базу. Для существующей базы пропустите создание и заполнение и укажите её параметры подключения.
 
 ```sh
-java -Xmx256m -jar tooling/build/libs/course-tools.jar launch --demo
+psql -X -d postgres -f docs/part2/database/create_database.sql
+psql -X -d poteryashki_course -v schema=poteryashki -f docs/part2/database/seed.sql
+./backend/gradlew -p backend test bootJar
+DB_URL='jdbc:postgresql://127.0.0.1:5432/poteryashki_course?currentSchema=poteryashki' \
+DB_USER="$USER" java -Xms64m -Xmx256m -jar backend/build/libs/poteryashki.jar
 ```
 
-Launcher передаёт пароль только в окружение дочернего процесса и ограничивает JVM приложения параметрами -Xms64m -Xmx256m. Hibernate работает в validate, без изменения таблиц и истории миграций другой лабораторной.
+[Swagger UI](http://127.0.0.1:18081/swagger-ui.html) · [OpenAPI JSON](http://127.0.0.1:18081/v3/api-docs)
 
-Слой хранения содержит 27 неизменяемых JPA-проекций с составным UserRoleKey, UserRepository и ListingRepository для чтения, параметризованный SqlStore и DatabaseFunctions с вызовами всех 11 прикладных функций/процедур второго этапа. JPA и JDBC используют одну транзакцию; автор аудита задаётся локально, кэш JPA очищается после записи.
+Для русского полнотекстового поиска используйте локаль с поддержкой Unicode, например C.UTF-8 в PostgreSQL 18. Если PostgreSQL запрашивает пароль, передайте его через переменную `DB_PASSWORD`. Для учебной базы на Гелиосе задайте `DB_URL=jdbc:postgresql://pg:5432/studs?currentSchema=s468125` и `DB_USER=s468125`. Hibernate проверяет схему при запуске. Создание и заполнение выполняют SQL-скрипты второго этапа.
 
-Сервисы: AccountService, SubscriptionService, ListingService, ReturnService, AuctionService, AdministrationService, OutboxService. Внешние адаптеры HTTP/JWT, SMTP, MinIO и страницы Thymeleaf добавляются после третьего этапа. attachImage сохраняет метаданные проверенного объекта; payDemo выполняет учебную оплату владельца заказа без настоящего списания. Тестовые аккаунты seed.sql имеют открытый демонстрационный пароль DemoCourse2026!.
+## Гелиос
+
+Бэкенд запущен под `s468125`, работает со схемой `s468125` в базе `studs` и слушает `127.0.0.1:18081` на сервере. Откройте туннель с локальной машины.
+
+```sh
+ssh -NT -p 2222 -L 18085:127.0.0.1:18081 s468125@helios.cs.ifmo.ru
+```
+
+[Swagger UI через туннель](http://127.0.0.1:18085/swagger-ui.html) · [OpenAPI JSON](http://127.0.0.1:18085/v3/api-docs) · [Краткий отчёт об изменениях](../docs/part3/changes.pdf)
+
+На сервере JAR-файлы находятся в частном каталоге `/var/tmp` из-за квоты домашнего каталога. Из `~/poteryashki-course` к ним ведут ссылки. Для проверки запущенного процесса выполните на Гелиосе следующее.
+
+```sh
+cd ~/poteryashki-course
+java -Xms64m -Xmx256m -jar tooling/build/libs/course-tools.jar web status
+```
+
+Для повторного запуска после штатной остановки выполните следующую команду из того же каталога. Средство запуска читает пароль PostgreSQL из `.pgpass`.
+
+```sh
+DB_URL='jdbc:postgresql://pg:5432/studs?currentSchema=s468125' DB_USER=s468125 \
+APP_PORT=18081 PUBLIC_URL='http://127.0.0.1:18085' \
+java -Xms64m -Xmx256m -jar tooling/build/libs/course-tools.jar web start
+```
+
+## Демонстрация в Swagger
+
+Выполните `POST /api/v1/auth/login`, скопируйте `accessToken` и вставьте его в **Authorize**. Начальный учебный пароль — `DemoCourse2026!`. Используйте `finder@example.invalid` для публикации, `owner@example.invalid` для заявки, `buyer@example.invalid` для ставки и `moderator@example.invalid` для проверки. При смене статуса профиля получите новый токен через вход или обновление сессии.
+
+| Прецедент | Операции |
+| --- | --- |
+| UC-01. Получить доступ | Регистрация, письмо в `/account/mail`, подтверждение почты, проверка профиля, заказ и учебная оплата. Ключ запроса и идентификатор события оплаты задаются UUID. |
+| UC-02. Опубликовать находку | Создание черновика, загрузка фотографии, закрытая примета, отправка на модерацию, решение модератора, поиск опубликованной карточки. |
+| UC-03. Вернуть вещь | Поиск, заявка, закрытый диалог, резерв, два подтверждения передачи. Для находок у организации доступны её контакты из справочника. |
+| UC-04. Разрешить спор | Жалоба, материалы открытого дела, служебное решение о передаче, закрытие жалобы, уведомление заявителя. |
+| UC-05. Продать на аукционе | Заявка с документом, допуск модератора, лот, ставки с ключами идемпотентности, завершение торгов и дело передачи победителю. |
+
+Очереди доступны через `GET /api/v1/staff/queues/{queue}`. Каталог, заявки и аукционы используют курсор `before`. Сообщения и очереди используют `after`. Для следующей страницы передайте идентификатор последней записи. Обработчик по расписанию вызывает процедуру закрытия торгов и доставляет уведомления из outbox. Чтобы проверить процесс вручную, модератор может закрыть конкретный аукцион после истечения срока.
+
+## Устройство
+
+- HTTP-контроллеры принимают DTO и получают участника из проверенного Bearer JWT. HTML-страницы используют те же сервисы с cookie и CSRF-защитой.
+- Сервисы проводят ролевые проверки и владеют транзакциями. `CourseQueries` формирует модели чтения для обоих интерфейсов. Файловый и почтовый адаптеры общие.
+- `DatabaseFunctions` вызывает функции и процедуры второго этапа. `SqlStore` параметризует обычные запросы. 27 JPA-проекций проверяют соответствие таблицам, а репозитории чтения работают в той же транзакции.
+- Для фото и документов используется частное хранилище `STORAGE_ROOT`. `MAIL_MODE=demo` хранит письма в учебном кабинете. `DEMO_PAYMENTS=true` включает учебную оплату. `JOBS_ENABLED=false` отключает расписание для тестов.
+
+Обычный `test` пропускает сценарии с PostgreSQL. Для полного прогона используйте отдельный набор таблиц `lf3check_*` и переменные `RUN_DB_TESTS=true`, `DB_PREFIX=lf3check_` и параметры подключения. Команда `verify` из [модуля tooling](../tooling) подготавливает такой набор через SSH-туннель. HTTP-проверки охватывают пять прецедентов, OpenAPI и границы доступа.

@@ -1,5 +1,7 @@
 package ru.itmo.is.poteryashki.web;
 
+import ru.itmo.is.poteryashki.service.CourseQueries;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
@@ -8,7 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 @ControllerAdvice @RequiredArgsConstructor
 public class PageModels {
-    private final WebQueries queries;
+    private final CourseQueries queries;
     @ModelAttribute void common(Authentication authentication,Model model,HttpServletRequest request){
         WebIdentity me=authentication!=null&&authentication.getPrincipal() instanceof WebIdentity w?w:null;
         model.addAttribute("me",me);model.addAttribute("path",request.getRequestURI());model.addAttribute("paid",false);

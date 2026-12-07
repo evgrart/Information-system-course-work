@@ -45,12 +45,30 @@ public class ReturnService {
         return id;
     }
     public List<Map<String,Object>> messages(long actor,long conversation) {
-        access.actor(actor,false);participant(actor,conversation);
+        checkConversationAccess(actor, conversation);
         return store.rows("select id,sender_id,body,sent_at from lf_messages where conversation_id=? order by id",conversation);
+    }
+    public List<Map<String,Object>> messages(long actor, long conversation, Long after, int limit) {
+        if (limit < 1 || limit > 100) throw new IllegalArgumentException("Invalid page size");
+        checkConversationAccess(actor, conversation);
+        return store.rows("""
+                select id,sender_id,body,sent_at from lf_messages
+                where conversation_id=? and id>? order by id limit ?
+                """, conversation, after == null ? 0L : after, limit);
+    }
+    public void checkConversationAccess(long actor, long conversation) {
+        access.actor(actor, false);
+        participant(actor, conversation);
     }
     private void participant(long actor,long conversation) {
         if(store.exists("select exists(select 1 from lf_conversations d join lf_claims c on c.id=d.claim_id join lf_listings l on l.id=c.listing_id where d.id=? and ? in(c.claimant_id,l.author_id))",conversation,actor))return;
-        require(store.exists("select exists(select 1 from lf_conversations d join lf_claims c on c.id=d.claim_id join lf_complaints p on p.listing_id=c.listing_id where d.id=? and p.state='pending')",conversation),"Private conversation");
+        require(store.exists("""
+                select exists(select 1 from lf_conversations d join lf_claims c on c.id=d.claim_id
+                join lf_complaints p on p.listing_id=c.listing_id
+                where d.id=? and p.state='pending' and p.reporter_id<>? and p.reported_user_id is distinct from ?
+                  and not exists(select 1 from lf_claims other where other.listing_id=p.listing_id and other.claimant_id=?)
+                for share of p)
+                """, conversation, actor, actor, actor), "Private conversation");
         access.moderator(actor);
     }
     private Map<String,Object> claimRow(long claim) {
