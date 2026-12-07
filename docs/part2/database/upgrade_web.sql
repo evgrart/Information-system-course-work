@@ -19,4 +19,11 @@ INSERT INTO lf_conversations(claim_id)
 SELECT c.id FROM lf_claims c
 WHERE NOT EXISTS (SELECT 1 FROM lf_conversations d WHERE d.claim_id=c.id)
 ON CONFLICT (claim_id) DO NOTHING;
+-- Очередь выдаётся по id. В уже установленной схеме меняем только старое определение.
+DO $$ BEGIN
+ IF pg_get_indexdef(to_regclass('lf_outbox_pending_idx'),1,false) IS DISTINCT FROM 'id' THEN
+   DROP INDEX IF EXISTS lf_outbox_pending_idx;
+   CREATE INDEX lf_outbox_pending_idx ON lf_outbox_events(id) WHERE delivered_at IS NULL;
+ END IF;
+END $$;
 COMMIT;

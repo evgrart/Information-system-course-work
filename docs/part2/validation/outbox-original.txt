@@ -1,0 +1,204 @@
+Исходный индекс очереди. PostgreSQL 18.7 (Homebrew), локальный прогон.
+Три прогрева и 21 запуск на вариант, медиана Execution Time в мс.
+
+CREATE INDEX lf_outbox_pending_idx ON lf_outbox_events(next_attempt_at,id) WHERE delivered_at IS NULL;
+
+n,uc,operation,index_name,with_index_ms,without_index_ms,speedup,used
+22,UC-01–05,Очередь отправки уведомлений,lf_outbox_pending_idx,0.324,0.323,1.00,f
+
+22 lf_outbox_pending_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_outbox_events",
+                        "Filter": "((delivered_at IS NULL) AND (next_attempt_at <= transaction_timestamp()))",
+                        "Disabled": false,
+                        "Node Type": "Index Scan",
+                        "Plan Rows": 515,
+                        "Index Name": "lf_outbox_events_pkey",
+                        "Plan Width": 70,
+                        "Total Cost": 3721.01,
+                        "Actual Rows": 20.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.29,
+                        "Async Capable": false,
+                        "Relation Name": "lf_outbox_events",
+                        "Index Searches": 1,
+                        "Parallel Aware": false,
+                        "Scan Direction": "Forward",
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 57,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Filter": 3007
+                    }
+                ],
+                "Disabled": false,
+                "Node Type": "LockRows",
+                "Plan Rows": 515,
+                "Plan Width": 70,
+                "Total Cost": 3726.16,
+                "Actual Rows": 20.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 77,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 20,
+        "Plan Width": 70,
+        "Total Cost": 144.99,
+        "Actual Rows": 20.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 77,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.018,
+    "Execution Time": 0.324
+}
+22 lf_outbox_pending_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_outbox_events",
+                        "Filter": "((delivered_at IS NULL) AND (next_attempt_at <= transaction_timestamp()))",
+                        "Disabled": false,
+                        "Node Type": "Index Scan",
+                        "Plan Rows": 515,
+                        "Index Name": "lf_outbox_events_pkey",
+                        "Plan Width": 70,
+                        "Total Cost": 3721.01,
+                        "Actual Rows": 20.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.29,
+                        "Async Capable": false,
+                        "Relation Name": "lf_outbox_events",
+                        "Index Searches": 1,
+                        "Parallel Aware": false,
+                        "Scan Direction": "Forward",
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 57,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Filter": 3007
+                    }
+                ],
+                "Disabled": false,
+                "Node Type": "LockRows",
+                "Plan Rows": 515,
+                "Plan Width": 70,
+                "Total Cost": 3726.16,
+                "Actual Rows": 20.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 77,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 20,
+        "Plan Width": 70,
+        "Total Cost": 144.99,
+        "Actual Rows": 20.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 77,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.014,
+    "Execution Time": 0.323
+}

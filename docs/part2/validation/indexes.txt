@@ -1,167 +1,4673 @@
-BEGIN
-SET
-INSERT 0 10000
-INSERT 0 2000
-INSERT 0 10
-DO
-ANALYZE
-ANALYZE
-ANALYZE
- gin_clean_pending_list
-------------------------
-                     28
+ set_config
+------------
+ 1
 (1 row)
 
-UC-01. Действующая подписка по пользователю (малый набор)
-                                                    QUERY PLAN
--------------------------------------------------------------------------------------------------------------------
- Limit  (cost=0.00..1.07 rows=1 width=4) (actual time=0.006..0.006 rows=1.00 loops=1)
-   Buffers: shared hit=1
-   ->  Seq Scan on lf_subscriptions  (cost=0.00..1.07 rows=1 width=4) (actual time=0.005..0.005 rows=1.00 loops=1)
-         Filter: ((user_id = 4) AND (starts_at <= statement_timestamp()) AND (ends_at > statement_timestamp()))
-         Rows Removed by Filter: 1
-         Buffers: shared hit=1
- Planning:
-   Buffers: shared hit=11
- Planning Time: 0.066 ms
- Execution Time: 0.011 ms
-(10 rows)
+ set_config
+------------
 
-UC-02. Очередь модерации
-                                                                  QUERY PLAN
-----------------------------------------------------------------------------------------------------------------------------------------------
- Index Scan using lf_listing_moderation_idx on lf_listings  (cost=0.14..12.29 rows=10 width=27) (actual time=0.004..0.011 rows=10.00 loops=1)
-   Index Searches: 1
-   Buffers: shared hit=13
- Planning:
-   Buffers: shared hit=60
- Planning Time: 0.329 ms
- Execution Time: 0.015 ms
-(7 rows)
+(1 row)
 
-UC-03. Полнотекстовый запрос каталога
-                                                                 QUERY PLAN
----------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=20.39..20.40 rows=2 width=48) (actual time=0.024..0.025 rows=10.00 loops=1)
-   Buffers: shared hit=13
-   ->  Sort  (cost=20.39..20.40 rows=2 width=48) (actual time=0.024..0.024 rows=10.00 loops=1)
-         Sort Key: id DESC
-         Sort Method: quicksort  Memory: 25kB
-         Buffers: shared hit=13
-         ->  Bitmap Heap Scan on lf_listings  (cost=12.82..20.38 rows=2 width=48) (actual time=0.012..0.017 rows=10.00 loops=1)
-               Recheck Cond: ((search_vector @@ '''термос'''::tsquery) AND ((state)::text = 'published'::text))
-               Heap Blocks: exact=10
-               Buffers: shared hit=13
-               ->  Bitmap Index Scan on lf_listing_text_idx  (cost=0.00..12.82 rows=2 width=0) (actual time=0.006..0.006 rows=10.00 loops=1)
-                     Index Cond: (search_vector @@ '''термос'''::tsquery)
-                     Index Searches: 1
-                     Buffers: shared hit=3
- Planning:
-   Buffers: shared hit=26
- Planning Time: 0.098 ms
- Execution Time: 0.037 ms
-(18 rows)
+ gin_clean_pending_list
+------------------------
+                    372
+(1 row)
 
-UC-03. Место и период
-                                                                        QUERY PLAN
-----------------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=46.07..46.10 rows=12 width=48) (actual time=0.024..0.025 rows=11.00 loops=1)
-   Buffers: shared hit=10
-   ->  Sort  (cost=46.07..46.10 rows=12 width=48) (actual time=0.024..0.024 rows=11.00 loops=1)
-         Sort Key: id DESC
-         Sort Method: quicksort  Memory: 25kB
-         Buffers: shared hit=10
-         ->  Bitmap Heap Scan on lf_listings  (cost=4.41..45.85 rows=12 width=48) (actual time=0.018..0.021 rows=11.00 loops=1)
-               Recheck Cond: ((location_id = 1) AND (event_at >= (statement_timestamp() - '02:00:00'::interval)) AND ((state)::text = 'published'::text))
-               Heap Blocks: exact=5
-               Buffers: shared hit=10
-               ->  Bitmap Index Scan on lf_listing_place_idx  (cost=0.00..4.40 rows=12 width=0) (actual time=0.014..0.014 rows=13.00 loops=1)
-                     Index Cond: ((location_id = 1) AND (event_at >= (statement_timestamp() - '02:00:00'::interval)))
-                     Index Searches: 1
-                     Buffers: shared hit=5
- Planning:
-   Buffers: shared hit=16
- Planning Time: 0.073 ms
- Execution Time: 0.032 ms
-(18 rows)
-
-UC-03. Тип, категория и период
-                                                                     QUERY PLAN
-----------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=17.26..17.27 rows=6 width=48) (actual time=0.009..0.010 rows=6.00 loops=1)
-   Buffers: shared hit=6
-   ->  Sort  (cost=17.26..17.27 rows=6 width=48) (actual time=0.009..0.009 rows=6.00 loops=1)
-         Sort Key: id DESC
-         Sort Method: quicksort  Memory: 25kB
-         Buffers: shared hit=6
-         ->  Index Scan using lf_listing_search_idx on lf_listings  (cost=0.28..17.18 rows=6 width=48) (actual time=0.005..0.007 rows=6.00 loops=1)
-               Index Cond: (((kind)::text = 'found'::text) AND (category_id = 4) AND (event_at >= (statement_timestamp() - '02:00:00'::interval)))
-               Index Searches: 1
-               Buffers: shared hit=6
- Planning:
-   Buffers: shared hit=1
- Planning Time: 0.056 ms
- Execution Time: 0.015 ms
-(14 rows)
-
-UC-03. Следующая страница каталога
-                                                                   QUERY PLAN
--------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=0.28..1.82 rows=20 width=48) (actual time=0.006..0.011 rows=20.00 loops=1)
-   Buffers: shared hit=6
-   ->  Index Scan using lf_listing_feed_idx on lf_listings  (cost=0.28..139.85 rows=1804 width=48) (actual time=0.006..0.009 rows=20.00 loops=1)
-         Index Cond: (id < 9010)
-         Index Searches: 1
-         Buffers: shared hit=6
- Planning:
-   Buffers: shared hit=4
- Planning Time: 0.047 ms
- Execution Time: 0.015 ms
-(10 rows)
-
-UC-04. Открытые жалобы
-                                                                 QUERY PLAN
----------------------------------------------------------------------------------------------------------------------------------------------
- Index Scan using lf_complaint_queue_idx on lf_complaints  (cost=0.14..12.30 rows=11 width=64) (actual time=0.007..0.009 rows=11.00 loops=1)
-   Index Searches: 1
-   Buffers: shared hit=4
- Planning:
-   Buffers: shared hit=48
- Planning Time: 0.234 ms
- Execution Time: 0.013 ms
-(7 rows)
-
-UC-05. Выбор наибольшей ставки
-                                                                 QUERY PLAN
----------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=0.27..0.38 rows=1 width=14) (actual time=0.018..0.018 rows=1.00 loops=1)
-   Buffers: shared hit=3
-   ->  Index Only Scan using lf_bid_winner_idx on lf_bids  (cost=0.27..44.56 rows=402 width=14) (actual time=0.018..0.018 rows=1.00 loops=1)
-         Index Cond: (auction_id = 1)
-         Heap Fetches: 1
-         Index Searches: 1
-         Buffers: shared hit=3
- Planning:
-   Buffers: shared hit=45
- Planning Time: 0.205 ms
- Execution Time: 0.023 ms
-(11 rows)
-
-DROP INDEX
-UC-03. Тот же полнотекстовый запрос после удаления GIN
-                                                                  QUERY PLAN
-----------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=0.28..153.35 rows=2 width=48) (actual time=0.006..0.454 rows=10.00 loops=1)
-   Buffers: shared hit=346
-   ->  Index Scan using lf_listing_feed_idx on lf_listings  (cost=0.28..153.35 rows=2 width=48) (actual time=0.006..0.453 rows=10.00 loops=1)
-         Filter: (search_vector @@ '''термос'''::tsquery)
-         Rows Removed by Filter: 1994
-         Index Searches: 1
-         Buffers: shared hit=346
- Planning:
-   Buffers: shared hit=5
- Planning Time: 0.077 ms
- Execution Time: 0.458 ms
-(11 rows)
-
-ROLLBACK
+DATASET
+item,value
+shared_buffers,128MB
+PostgreSQL,18.7 (Homebrew)
+pending_complaints,501
+permissions,2502
+auctions,2501
+verifications,8097
+bids,15152
+users,8103
+claims,16440
+subscriptions,32003
+published_listings,15962
+orders,32003
+notifications,48003
+complaints,40501
+sessions,48001
+messages,98623
+outbox,80007
+listings,80007
+verification_tokens,48002
+MEDIANS_MS
+n,uc,operation,index_name,with_index_ms,without_index_ms,speedup,used
+1,UC-01,Очередь проверки профилей,lf_verification_queue_idx,1.366,1.364,1.00,t
+2,UC-01,Сеансы для отзыва,lf_refresh_user_idx,0.003,4.150,1383.33,t
+3,UC-01,Повторное письмо,lf_verification_token_user_idx,0.005,4.417,883.40,t
+4,UC-01,Действующая подписка,lf_subscription_access_idx,0.005,0.008,1.60,t
+5,UC-01,Заказы в кабинете,lf_payment_user_idx,0.015,2.069,137.93,t
+6,UC-02,Объявления автора,lf_listing_author_idx,0.005,7.093,1418.60,t
+7,UC-02,Очередь модерации,lf_listing_moderation_idx,1.721,12.903,7.50,t
+8,UC-03,"Тип, категория и период",lf_listing_search_idx,0.016,0.384,24.00,t
+9,UC-03,Место и период,lf_listing_place_idx,0.017,2.153,126.65,t
+10,UC-03,Страница каталога,lf_listing_feed_idx,0.010,0.021,2.10,t
+11,UC-03,Поиск слова «термос»,lf_listing_text_idx,0.019,2.673,140.68,t
+12,UC-03,Получатель уведомления о возврате,lf_claim_listing_idx,0.004,0.281,70.25,t
+13,UC-03,Сообщения диалога,lf_message_history_idx,0.010,5.882,588.20,t
+14,UC-03,Лимит сообщений за минуту,lf_message_sender_idx,0.005,9.193,1838.60,t
+15,UC-04,Очередь открытых жалоб,lf_complaint_queue_idx,0.064,4.038,63.09,t
+16,UC-04,Жалобы пользователя,lf_complaint_reporter_idx,0.005,2.221,444.20,t
+17,UC-04,Открытый спор по находке,lf_complaint_listing_idx,0.004,0.047,11.75,t
+18,UC-05,Допуски продавца,lf_permission_applicant_idx,0.012,0.153,12.75,t
+19,UC-05,Торги к завершению,lf_auction_due_idx,0.036,0.214,5.94,t
+20,UC-05,Победившая ставка,lf_bid_winner_idx,0.007,0.039,5.57,t
+21,UC-01–05,Последние уведомления,lf_notification_user_idx,0.010,2.552,255.20,t
+22,UC-01–05,Очередь отправки уведомлений,lf_outbox_pending_idx,0.022,0.323,14.68,t
+REPRESENTATIVE_PLANS
+1 lf_verification_queue_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "u",
+                        "Disabled": false,
+                        "Node Type": "Seq Scan",
+                        "Plan Rows": 8103,
+                        "Plan Width": 37,
+                        "Total Cost": 357.03,
+                        "Actual Rows": 8103.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.00,
+                        "Async Capable": false,
+                        "Relation Name": "lf_users",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 276,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    },
+                    {
+                        "Plans": [
+                            {
+                                "Alias": "v",
+                                "Disabled": false,
+                                "Node Type": "Index Scan",
+                                "Plan Rows": 97,
+                                "Index Name": "lf_verification_queue_idx",
+                                "Plan Width": 56,
+                                "Total Cost": 145.10,
+                                "Actual Rows": 97.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.27,
+                                "Async Capable": false,
+                                "Relation Name": "lf_verifications",
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Scan Direction": "Forward",
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 84,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Node Type": "Hash",
+                        "Plan Rows": 97,
+                        "Plan Width": 56,
+                        "Total Cost": 145.10,
+                        "Actual Rows": 97.00,
+                        "Actual Loops": 1,
+                        "Hash Batches": 1,
+                        "Hash Buckets": 1024,
+                        "Startup Cost": 145.10,
+                        "Async Capable": false,
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Peak Memory Usage": 14,
+                        "Shared Hit Blocks": 84,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Inner",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Original Hash Batches": 1,
+                        "Original Hash Buckets": 1024,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    }
+                ],
+                "Disabled": false,
+                "Hash Cond": "(u.id = v.user_id)",
+                "Join Type": "Inner",
+                "Node Type": "Hash Join",
+                "Plan Rows": 97,
+                "Plan Width": 85,
+                "Total Cost": 534.70,
+                "Actual Rows": 97.00,
+                "Actual Loops": 1,
+                "Inner Unique": false,
+                "Startup Cost": 146.31,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 360,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "v.id"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 97,
+        "Plan Width": 85,
+        "Total Cost": 538.14,
+        "Actual Rows": 97.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 537.90,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 31,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 360,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 6,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.055,
+    "Execution Time": 1.366
+}
+1 lf_verification_queue_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "u",
+                        "Disabled": false,
+                        "Node Type": "Seq Scan",
+                        "Plan Rows": 8103,
+                        "Plan Width": 37,
+                        "Total Cost": 357.03,
+                        "Actual Rows": 8103.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.00,
+                        "Async Capable": false,
+                        "Relation Name": "lf_users",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 276,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    },
+                    {
+                        "Plans": [
+                            {
+                                "Alias": "v",
+                                "Disabled": false,
+                                "Node Type": "Index Scan",
+                                "Plan Rows": 97,
+                                "Index Name": "lf_verification_pending_uq",
+                                "Plan Width": 56,
+                                "Total Cost": 145.10,
+                                "Actual Rows": 97.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.27,
+                                "Async Capable": false,
+                                "Relation Name": "lf_verifications",
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Scan Direction": "Forward",
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 84,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Node Type": "Hash",
+                        "Plan Rows": 97,
+                        "Plan Width": 56,
+                        "Total Cost": 145.10,
+                        "Actual Rows": 97.00,
+                        "Actual Loops": 1,
+                        "Hash Batches": 1,
+                        "Hash Buckets": 1024,
+                        "Startup Cost": 145.10,
+                        "Async Capable": false,
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Peak Memory Usage": 14,
+                        "Shared Hit Blocks": 84,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Inner",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Original Hash Batches": 1,
+                        "Original Hash Buckets": 1024,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    }
+                ],
+                "Disabled": false,
+                "Hash Cond": "(u.id = v.user_id)",
+                "Join Type": "Inner",
+                "Node Type": "Hash Join",
+                "Plan Rows": 97,
+                "Plan Width": 85,
+                "Total Cost": 534.70,
+                "Actual Rows": 97.00,
+                "Actual Loops": 1,
+                "Inner Unique": false,
+                "Startup Cost": 146.31,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 360,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "v.id"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 97,
+        "Plan Width": 85,
+        "Total Cost": 538.14,
+        "Actual Rows": 97.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 537.90,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 31,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 360,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 6,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.050,
+    "Execution Time": 1.364
+}
+2 lf_refresh_user_idx WITH INDEX
+{
+    "Plan": {
+        "Alias": "lf_refresh_tokens",
+        "Disabled": false,
+        "Node Type": "Index Scan",
+        "Plan Rows": 1,
+        "Index Cond": "(user_id = 20)",
+        "Index Name": "lf_refresh_user_idx",
+        "Plan Width": 8,
+        "Total Cost": 8.30,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.28,
+        "Async Capable": false,
+        "Relation Name": "lf_refresh_tokens",
+        "Index Searches": 1,
+        "Parallel Aware": false,
+        "Scan Direction": "Forward",
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 3,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Rows Removed by Index Recheck": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.011,
+    "Execution Time": 0.003
+}
+2 lf_refresh_user_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Alias": "lf_refresh_tokens",
+        "Filter": "((revoked_at IS NULL) AND (user_id = 20))",
+        "Disabled": false,
+        "Node Type": "Seq Scan",
+        "Plan Rows": 1,
+        "Plan Width": 8,
+        "Total Cost": 1421.01,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.00,
+        "Async Capable": false,
+        "Relation Name": "lf_refresh_tokens",
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 821,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Rows Removed by Filter": 48000
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.013,
+    "Execution Time": 4.150
+}
+3 lf_verification_token_user_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_verification_tokens",
+                "Disabled": false,
+                "Node Type": "Index Only Scan",
+                "Plan Rows": 1,
+                "Index Cond": "((user_id = 20) AND (purpose = 'email_confirm'::text) AND (created_at > (transaction_timestamp() - '00:01:00'::interval)))",
+                "Index Name": "lf_verification_token_user_idx",
+                "Plan Width": 0,
+                "Total Cost": 8.32,
+                "Actual Rows": 1.00,
+                "Actual Loops": 1,
+                "Heap Fetches": 1,
+                "Startup Cost": 0.29,
+                "Subplan Name": "InitPlan 1",
+                "Async Capable": false,
+                "Relation Name": "lf_verification_tokens",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 3,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "InitPlan",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Index Recheck": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Result",
+        "Plan Rows": 1,
+        "Plan Width": 1,
+        "Total Cost": 8.33,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 8.32,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 3,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.019,
+    "Execution Time": 0.005
+}
+3 lf_verification_token_user_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_verification_tokens",
+                "Filter": "((user_id = 20) AND ((purpose)::text = 'email_confirm'::text) AND (created_at > (transaction_timestamp() - '00:01:00'::interval)))",
+                "Disabled": false,
+                "Node Type": "Seq Scan",
+                "Plan Rows": 1,
+                "Plan Width": 0,
+                "Total Cost": 1908.05,
+                "Actual Rows": 1.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.00,
+                "Subplan Name": "InitPlan 1",
+                "Async Capable": false,
+                "Relation Name": "lf_verification_tokens",
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 828,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "InitPlan",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 48001
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Result",
+        "Plan Rows": 1,
+        "Plan Width": 1,
+        "Total Cost": 1908.06,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 1908.05,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 828,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.024,
+    "Execution Time": 4.417
+}
+4 lf_subscription_access_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_subscriptions",
+                "Filter": "(starts_at <= transaction_timestamp())",
+                "Disabled": false,
+                "Node Type": "Index Scan",
+                "Plan Rows": 1,
+                "Index Cond": "((user_id = 20) AND (ends_at > transaction_timestamp()))",
+                "Index Name": "lf_subscription_access_idx",
+                "Plan Width": 0,
+                "Total Cost": 8.31,
+                "Actual Rows": 1.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.29,
+                "Subplan Name": "InitPlan 1",
+                "Async Capable": false,
+                "Relation Name": "lf_subscriptions",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 3,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "InitPlan",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 0,
+                "Rows Removed by Index Recheck": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Result",
+        "Plan Rows": 1,
+        "Plan Width": 1,
+        "Total Cost": 8.32,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 8.31,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 3,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.018,
+    "Execution Time": 0.005
+}
+4 lf_subscription_access_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_subscriptions",
+                "Filter": "((user_id = 20) AND (starts_at <= transaction_timestamp()) AND (ends_at > transaction_timestamp()))",
+                "Disabled": false,
+                "Node Type": "Seq Scan",
+                "Plan Rows": 1,
+                "Plan Width": 0,
+                "Total Cost": 987.07,
+                "Actual Rows": 1.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.00,
+                "Subplan Name": "InitPlan 1",
+                "Async Capable": false,
+                "Relation Name": "lf_subscriptions",
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 2,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "InitPlan",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 51
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Result",
+        "Plan Rows": 1,
+        "Plan Width": 1,
+        "Total Cost": 987.08,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 987.07,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 2,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.014,
+    "Execution Time": 0.008
+}
+5 lf_payment_user_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "o",
+                        "Plans": [
+                            {
+                                "Disabled": false,
+                                "Node Type": "Bitmap Index Scan",
+                                "Plan Rows": 4,
+                                "Index Cond": "(user_id = 20)",
+                                "Index Name": "lf_payment_user_idx",
+                                "Plan Width": 0,
+                                "Total Cost": 4.32,
+                                "Actual Rows": 8.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.00,
+                                "Async Capable": false,
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Node Type": "Bitmap Heap Scan",
+                        "Plan Rows": 4,
+                        "Plan Width": 34,
+                        "Total Cost": 19.55,
+                        "Actual Rows": 4.00,
+                        "Actual Loops": 1,
+                        "Recheck Cond": "(user_id = 20)",
+                        "Startup Cost": 4.32,
+                        "Async Capable": false,
+                        "Relation Name": "lf_payment_orders",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Exact Heap Blocks": 8,
+                        "Local Read Blocks": 0,
+                        "Lossy Heap Blocks": 0,
+                        "Shared Hit Blocks": 10,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Index Recheck": 0
+                    },
+                    {
+                        "Plans": [
+                            {
+                                "Alias": "t",
+                                "Disabled": false,
+                                "Node Type": "Index Scan",
+                                "Plan Rows": 1,
+                                "Index Cond": "(id = o.tariff_id)",
+                                "Index Name": "lf_tariffs_pkey",
+                                "Plan Width": 186,
+                                "Total Cost": 6.17,
+                                "Actual Rows": 1.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.15,
+                                "Async Capable": false,
+                                "Relation Name": "lf_tariffs",
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Scan Direction": "Forward",
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Rows Removed by Index Recheck": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Cache Key": "o.tariff_id",
+                        "Node Type": "Memoize",
+                        "Plan Rows": 1,
+                        "Cache Hits": 3,
+                        "Cache Mode": "logical",
+                        "Plan Width": 186,
+                        "Total Cost": 6.17,
+                        "Actual Rows": 1.00,
+                        "Actual Loops": 4,
+                        "Cache Misses": 1,
+                        "Startup Cost": 0.16,
+                        "Async Capable": false,
+                        "Parallel Aware": false,
+                        "Cache Evictions": 0,
+                        "Cache Overflows": 0,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Peak Memory Usage": 1,
+                        "Shared Hit Blocks": 2,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Inner",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    }
+                ],
+                "Disabled": false,
+                "Join Type": "Inner",
+                "Node Type": "Nested Loop",
+                "Plan Rows": 4,
+                "Plan Width": 204,
+                "Total Cost": 30.43,
+                "Actual Rows": 4.00,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Startup Cost": 4.48,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 12,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "o.id DESC"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 4,
+        "Plan Width": 204,
+        "Total Cost": 30.48,
+        "Actual Rows": 4.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 30.47,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 25,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 12,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.029,
+    "Execution Time": 0.015
+}
+5 lf_payment_user_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "o",
+                        "Filter": "(user_id = 20)",
+                        "Disabled": false,
+                        "Node Type": "Seq Scan",
+                        "Plan Rows": 4,
+                        "Plan Width": 34,
+                        "Total Cost": 1254.04,
+                        "Actual Rows": 4.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.00,
+                        "Async Capable": false,
+                        "Relation Name": "lf_payment_orders",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 854,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Filter": 31999
+                    },
+                    {
+                        "Plans": [
+                            {
+                                "Alias": "t",
+                                "Disabled": false,
+                                "Node Type": "Index Scan",
+                                "Plan Rows": 1,
+                                "Index Cond": "(id = o.tariff_id)",
+                                "Index Name": "lf_tariffs_pkey",
+                                "Plan Width": 186,
+                                "Total Cost": 6.17,
+                                "Actual Rows": 1.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.15,
+                                "Async Capable": false,
+                                "Relation Name": "lf_tariffs",
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Scan Direction": "Forward",
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Rows Removed by Index Recheck": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Cache Key": "o.tariff_id",
+                        "Node Type": "Memoize",
+                        "Plan Rows": 1,
+                        "Cache Hits": 3,
+                        "Cache Mode": "logical",
+                        "Plan Width": 186,
+                        "Total Cost": 6.17,
+                        "Actual Rows": 1.00,
+                        "Actual Loops": 4,
+                        "Cache Misses": 1,
+                        "Startup Cost": 0.16,
+                        "Async Capable": false,
+                        "Parallel Aware": false,
+                        "Cache Evictions": 0,
+                        "Cache Overflows": 0,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Peak Memory Usage": 1,
+                        "Shared Hit Blocks": 2,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Inner",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    }
+                ],
+                "Disabled": false,
+                "Join Type": "Inner",
+                "Node Type": "Nested Loop",
+                "Plan Rows": 4,
+                "Plan Width": 204,
+                "Total Cost": 1264.92,
+                "Actual Rows": 4.00,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Startup Cost": 0.16,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 856,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "o.id DESC"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 4,
+        "Plan Width": 204,
+        "Total Cost": 1264.97,
+        "Actual Rows": 4.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 1264.96,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 25,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 856,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.040,
+    "Execution Time": 2.069
+}
+6 lf_listing_author_idx WITH INDEX
+{
+    "Plan": {
+        "Alias": "lf_listings",
+        "Disabled": false,
+        "Node Type": "Index Scan",
+        "Plan Rows": 10,
+        "Index Cond": "(author_id = 20)",
+        "Index Name": "lf_listing_author_idx",
+        "Plan Width": 75,
+        "Total Cost": 24.22,
+        "Actual Rows": 10.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Relation Name": "lf_listings",
+        "Index Searches": 1,
+        "Parallel Aware": false,
+        "Scan Direction": "Forward",
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 4,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Rows Removed by Index Recheck": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.017,
+    "Execution Time": 0.005
+}
+6 lf_listing_author_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_listings",
+                "Filter": "(author_id = 20)",
+                "Disabled": false,
+                "Node Type": "Seq Scan",
+                "Plan Rows": 10,
+                "Plan Width": 75,
+                "Total Cost": 4506.09,
+                "Actual Rows": 10.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.00,
+                "Async Capable": false,
+                "Relation Name": "lf_listings",
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 3506,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 79997
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "id DESC"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 10,
+        "Plan Width": 75,
+        "Total Cost": 4506.28,
+        "Actual Rows": 10.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 4506.25,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 25,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 3506,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.038,
+    "Execution Time": 7.093
+}
+7 lf_listing_moderation_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Plans": [
+                            {
+                                "Plans": [
+                                    {
+                                        "Alias": "l",
+                                        "Disabled": false,
+                                        "Node Type": "Index Scan",
+                                        "Plan Rows": 235,
+                                        "Index Name": "lf_listing_moderation_idx",
+                                        "Plan Width": 151,
+                                        "Total Cost": 25.68,
+                                        "Actual Rows": 222.00,
+                                        "Actual Loops": 1,
+                                        "Startup Cost": 0.14,
+                                        "Async Capable": false,
+                                        "Relation Name": "lf_listings",
+                                        "Index Searches": 1,
+                                        "Parallel Aware": false,
+                                        "Scan Direction": "Forward",
+                                        "Local Hit Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Shared Hit Blocks": 223,
+                                        "Shared Read Blocks": 0,
+                                        "Parent Relationship": "Outer",
+                                        "Temp Written Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0
+                                    },
+                                    {
+                                        "Plans": [
+                                            {
+                                                "Alias": "u",
+                                                "Disabled": false,
+                                                "Node Type": "Seq Scan",
+                                                "Plan Rows": 8103,
+                                                "Plan Width": 29,
+                                                "Total Cost": 357.03,
+                                                "Actual Rows": 8103.00,
+                                                "Actual Loops": 1,
+                                                "Startup Cost": 0.00,
+                                                "Async Capable": false,
+                                                "Relation Name": "lf_users",
+                                                "Parallel Aware": false,
+                                                "Local Hit Blocks": 0,
+                                                "Temp Read Blocks": 0,
+                                                "Local Read Blocks": 0,
+                                                "Shared Hit Blocks": 276,
+                                                "Shared Read Blocks": 0,
+                                                "Parent Relationship": "Outer",
+                                                "Temp Written Blocks": 0,
+                                                "Local Dirtied Blocks": 0,
+                                                "Local Written Blocks": 0,
+                                                "Shared Dirtied Blocks": 0,
+                                                "Shared Written Blocks": 0
+                                            }
+                                        ],
+                                        "Disabled": false,
+                                        "Node Type": "Hash",
+                                        "Plan Rows": 8103,
+                                        "Plan Width": 29,
+                                        "Total Cost": 357.03,
+                                        "Actual Rows": 8103.00,
+                                        "Actual Loops": 1,
+                                        "Hash Batches": 1,
+                                        "Hash Buckets": 8192,
+                                        "Startup Cost": 357.03,
+                                        "Async Capable": false,
+                                        "Parallel Aware": false,
+                                        "Local Hit Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Peak Memory Usage": 571,
+                                        "Shared Hit Blocks": 276,
+                                        "Shared Read Blocks": 0,
+                                        "Parent Relationship": "Inner",
+                                        "Temp Written Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Original Hash Batches": 1,
+                                        "Original Hash Buckets": 8192,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0
+                                    }
+                                ],
+                                "Disabled": false,
+                                "Hash Cond": "(l.author_id = u.id)",
+                                "Join Type": "Inner",
+                                "Node Type": "Hash Join",
+                                "Plan Rows": 235,
+                                "Plan Width": 164,
+                                "Total Cost": 484.61,
+                                "Actual Rows": 222.00,
+                                "Actual Loops": 1,
+                                "Inner Unique": true,
+                                "Startup Cost": 458.46,
+                                "Async Capable": false,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 499,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            },
+                            {
+                                "Plans": [
+                                    {
+                                        "Alias": "c",
+                                        "Disabled": false,
+                                        "Node Type": "Index Scan",
+                                        "Plan Rows": 1,
+                                        "Index Cond": "(id = l.category_id)",
+                                        "Index Name": "lf_categories_pkey",
+                                        "Plan Width": 186,
+                                        "Total Cost": 0.37,
+                                        "Actual Rows": 1.00,
+                                        "Actual Loops": 4,
+                                        "Startup Cost": 0.15,
+                                        "Async Capable": false,
+                                        "Relation Name": "lf_categories",
+                                        "Index Searches": 4,
+                                        "Parallel Aware": false,
+                                        "Scan Direction": "Forward",
+                                        "Local Hit Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Shared Hit Blocks": 8,
+                                        "Shared Read Blocks": 0,
+                                        "Parent Relationship": "Outer",
+                                        "Temp Written Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Rows Removed by Index Recheck": 0
+                                    }
+                                ],
+                                "Disabled": false,
+                                "Cache Key": "l.category_id",
+                                "Node Type": "Memoize",
+                                "Plan Rows": 1,
+                                "Cache Hits": 218,
+                                "Cache Mode": "logical",
+                                "Plan Width": 186,
+                                "Total Cost": 0.38,
+                                "Actual Rows": 1.00,
+                                "Actual Loops": 222,
+                                "Cache Misses": 4,
+                                "Startup Cost": 0.16,
+                                "Async Capable": false,
+                                "Parallel Aware": false,
+                                "Cache Evictions": 0,
+                                "Cache Overflows": 0,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Peak Memory Usage": 1,
+                                "Shared Hit Blocks": 8,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Inner",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Join Type": "Inner",
+                        "Node Type": "Nested Loop",
+                        "Plan Rows": 235,
+                        "Plan Width": 334,
+                        "Total Cost": 492.31,
+                        "Actual Rows": 222.00,
+                        "Actual Loops": 1,
+                        "Inner Unique": true,
+                        "Startup Cost": 458.62,
+                        "Async Capable": false,
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 507,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    },
+                    {
+                        "Plans": [
+                            {
+                                "Alias": "p",
+                                "Disabled": false,
+                                "Node Type": "Seq Scan",
+                                "Plan Rows": 123,
+                                "Plan Width": 42,
+                                "Total Cost": 3.23,
+                                "Actual Rows": 123.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.00,
+                                "Async Capable": false,
+                                "Relation Name": "lf_locations",
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Node Type": "Hash",
+                        "Plan Rows": 123,
+                        "Plan Width": 42,
+                        "Total Cost": 3.23,
+                        "Actual Rows": 123.00,
+                        "Actual Loops": 1,
+                        "Hash Batches": 1,
+                        "Hash Buckets": 1024,
+                        "Startup Cost": 3.23,
+                        "Async Capable": false,
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Peak Memory Usage": 18,
+                        "Shared Hit Blocks": 2,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Inner",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Original Hash Batches": 1,
+                        "Original Hash Buckets": 1024,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    }
+                ],
+                "Disabled": false,
+                "Hash Cond": "(l.location_id = p.id)",
+                "Join Type": "Inner",
+                "Node Type": "Hash Join",
+                "Plan Rows": 235,
+                "Plan Width": 360,
+                "Total Cost": 497.71,
+                "Actual Rows": 222.00,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Startup Cost": 463.39,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 509,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "l.id"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 235,
+        "Plan Width": 360,
+        "Total Cost": 507.55,
+        "Actual Rows": 222.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 506.97,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 74,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 509,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 18,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.183,
+    "Execution Time": 1.721
+}
+7 lf_listing_moderation_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Plans": [
+                            {
+                                "Plans": [
+                                    {
+                                        "Alias": "l",
+                                        "Filter": "((state)::text = 'pending'::text)",
+                                        "Disabled": false,
+                                        "Node Type": "Seq Scan",
+                                        "Plan Rows": 235,
+                                        "Plan Width": 151,
+                                        "Total Cost": 4506.09,
+                                        "Actual Rows": 222.00,
+                                        "Actual Loops": 1,
+                                        "Startup Cost": 0.00,
+                                        "Async Capable": false,
+                                        "Relation Name": "lf_listings",
+                                        "Parallel Aware": false,
+                                        "Local Hit Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Shared Hit Blocks": 3506,
+                                        "Shared Read Blocks": 0,
+                                        "Parent Relationship": "Outer",
+                                        "Temp Written Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Rows Removed by Filter": 79785
+                                    },
+                                    {
+                                        "Plans": [
+                                            {
+                                                "Alias": "u",
+                                                "Disabled": false,
+                                                "Node Type": "Seq Scan",
+                                                "Plan Rows": 8103,
+                                                "Plan Width": 29,
+                                                "Total Cost": 357.03,
+                                                "Actual Rows": 8103.00,
+                                                "Actual Loops": 1,
+                                                "Startup Cost": 0.00,
+                                                "Async Capable": false,
+                                                "Relation Name": "lf_users",
+                                                "Parallel Aware": false,
+                                                "Local Hit Blocks": 0,
+                                                "Temp Read Blocks": 0,
+                                                "Local Read Blocks": 0,
+                                                "Shared Hit Blocks": 276,
+                                                "Shared Read Blocks": 0,
+                                                "Parent Relationship": "Outer",
+                                                "Temp Written Blocks": 0,
+                                                "Local Dirtied Blocks": 0,
+                                                "Local Written Blocks": 0,
+                                                "Shared Dirtied Blocks": 0,
+                                                "Shared Written Blocks": 0
+                                            }
+                                        ],
+                                        "Disabled": false,
+                                        "Node Type": "Hash",
+                                        "Plan Rows": 8103,
+                                        "Plan Width": 29,
+                                        "Total Cost": 357.03,
+                                        "Actual Rows": 8103.00,
+                                        "Actual Loops": 1,
+                                        "Hash Batches": 1,
+                                        "Hash Buckets": 8192,
+                                        "Startup Cost": 357.03,
+                                        "Async Capable": false,
+                                        "Parallel Aware": false,
+                                        "Local Hit Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Peak Memory Usage": 571,
+                                        "Shared Hit Blocks": 276,
+                                        "Shared Read Blocks": 0,
+                                        "Parent Relationship": "Inner",
+                                        "Temp Written Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Original Hash Batches": 1,
+                                        "Original Hash Buckets": 8192,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0
+                                    }
+                                ],
+                                "Disabled": false,
+                                "Hash Cond": "(l.author_id = u.id)",
+                                "Join Type": "Inner",
+                                "Node Type": "Hash Join",
+                                "Plan Rows": 235,
+                                "Plan Width": 164,
+                                "Total Cost": 4965.02,
+                                "Actual Rows": 222.00,
+                                "Actual Loops": 1,
+                                "Inner Unique": true,
+                                "Startup Cost": 458.32,
+                                "Async Capable": false,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 3782,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            },
+                            {
+                                "Plans": [
+                                    {
+                                        "Alias": "c",
+                                        "Disabled": false,
+                                        "Node Type": "Index Scan",
+                                        "Plan Rows": 1,
+                                        "Index Cond": "(id = l.category_id)",
+                                        "Index Name": "lf_categories_pkey",
+                                        "Plan Width": 186,
+                                        "Total Cost": 0.37,
+                                        "Actual Rows": 1.00,
+                                        "Actual Loops": 4,
+                                        "Startup Cost": 0.15,
+                                        "Async Capable": false,
+                                        "Relation Name": "lf_categories",
+                                        "Index Searches": 4,
+                                        "Parallel Aware": false,
+                                        "Scan Direction": "Forward",
+                                        "Local Hit Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Shared Hit Blocks": 8,
+                                        "Shared Read Blocks": 0,
+                                        "Parent Relationship": "Outer",
+                                        "Temp Written Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Rows Removed by Index Recheck": 0
+                                    }
+                                ],
+                                "Disabled": false,
+                                "Cache Key": "l.category_id",
+                                "Node Type": "Memoize",
+                                "Plan Rows": 1,
+                                "Cache Hits": 218,
+                                "Cache Mode": "logical",
+                                "Plan Width": 186,
+                                "Total Cost": 0.38,
+                                "Actual Rows": 1.00,
+                                "Actual Loops": 222,
+                                "Cache Misses": 4,
+                                "Startup Cost": 0.16,
+                                "Async Capable": false,
+                                "Parallel Aware": false,
+                                "Cache Evictions": 0,
+                                "Cache Overflows": 0,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Peak Memory Usage": 1,
+                                "Shared Hit Blocks": 8,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Inner",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Join Type": "Inner",
+                        "Node Type": "Nested Loop",
+                        "Plan Rows": 235,
+                        "Plan Width": 334,
+                        "Total Cost": 4972.71,
+                        "Actual Rows": 222.00,
+                        "Actual Loops": 1,
+                        "Inner Unique": true,
+                        "Startup Cost": 458.48,
+                        "Async Capable": false,
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 3790,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    },
+                    {
+                        "Plans": [
+                            {
+                                "Alias": "p",
+                                "Disabled": false,
+                                "Node Type": "Index Scan",
+                                "Plan Rows": 1,
+                                "Index Cond": "(id = l.location_id)",
+                                "Index Name": "lf_locations_pkey",
+                                "Plan Width": 42,
+                                "Total Cost": 0.23,
+                                "Actual Rows": 1.00,
+                                "Actual Loops": 121,
+                                "Startup Cost": 0.14,
+                                "Async Capable": false,
+                                "Relation Name": "lf_locations",
+                                "Index Searches": 121,
+                                "Parallel Aware": false,
+                                "Scan Direction": "Forward",
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 242,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Rows Removed by Index Recheck": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Cache Key": "l.location_id",
+                        "Node Type": "Memoize",
+                        "Plan Rows": 1,
+                        "Cache Hits": 101,
+                        "Cache Mode": "logical",
+                        "Plan Width": 42,
+                        "Total Cost": 0.24,
+                        "Actual Rows": 1.00,
+                        "Actual Loops": 222,
+                        "Cache Misses": 121,
+                        "Startup Cost": 0.15,
+                        "Async Capable": false,
+                        "Parallel Aware": false,
+                        "Cache Evictions": 0,
+                        "Cache Overflows": 0,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Peak Memory Usage": 18,
+                        "Shared Hit Blocks": 242,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Inner",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    }
+                ],
+                "Disabled": false,
+                "Join Type": "Inner",
+                "Node Type": "Nested Loop",
+                "Plan Rows": 235,
+                "Plan Width": 360,
+                "Total Cost": 5002.55,
+                "Actual Rows": 222.00,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Startup Cost": 458.63,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 4032,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "l.id"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 235,
+        "Plan Width": 360,
+        "Total Cost": 5012.40,
+        "Actual Rows": 222.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 5011.81,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 74,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 4032,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 18,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.294,
+    "Execution Time": 12.903
+}
+8 lf_listing_search_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_listings",
+                        "Disabled": false,
+                        "Node Type": "Index Scan",
+                        "Plan Rows": 15,
+                        "Index Cond": "(((kind)::text = 'found'::text) AND (category_id = 4) AND (event_at >= (transaction_timestamp() - '120 days'::interval)) AND (event_at <= (transaction_timestamp() - '119 days'::interval)))",
+                        "Index Name": "lf_listing_search_idx",
+                        "Plan Width": 66,
+                        "Total Cost": 54.94,
+                        "Actual Rows": 14.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.29,
+                        "Async Capable": false,
+                        "Relation Name": "lf_listings",
+                        "Index Searches": 1,
+                        "Parallel Aware": false,
+                        "Scan Direction": "Forward",
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 17,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Index Recheck": 0
+                    }
+                ],
+                "Disabled": false,
+                "Sort Key": [
+                    "id DESC"
+                ],
+                "Node Type": "Sort",
+                "Plan Rows": 15,
+                "Plan Width": 66,
+                "Total Cost": 55.27,
+                "Actual Rows": 14.00,
+                "Sort Method": "quicksort",
+                "Actual Loops": 1,
+                "Startup Cost": 55.23,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Sort Space Type": "Memory",
+                "Sort Space Used": 26,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 17,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 15,
+        "Plan Width": 66,
+        "Total Cost": 55.27,
+        "Actual Rows": 14.00,
+        "Actual Loops": 1,
+        "Startup Cost": 55.23,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 17,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.053,
+    "Execution Time": 0.016
+}
+8 lf_listing_search_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_listings",
+                        "Plans": [
+                            {
+                                "Disabled": false,
+                                "Node Type": "Bitmap Index Scan",
+                                "Plan Rows": 92,
+                                "Index Cond": "((event_at >= (transaction_timestamp() - '120 days'::interval)) AND (event_at <= (transaction_timestamp() - '119 days'::interval)))",
+                                "Index Name": "lf_listing_place_idx",
+                                "Plan Width": 0,
+                                "Total Cost": 461.41,
+                                "Actual Rows": 96.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.00,
+                                "Async Capable": false,
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 74,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Filter": "(((kind)::text = 'found'::text) AND (category_id = 4))",
+                        "Disabled": false,
+                        "Node Type": "Bitmap Heap Scan",
+                        "Plan Rows": 15,
+                        "Plan Width": 66,
+                        "Total Cost": 784.42,
+                        "Actual Rows": 14.00,
+                        "Actual Loops": 1,
+                        "Recheck Cond": "((event_at >= (transaction_timestamp() - '120 days'::interval)) AND (event_at <= (transaction_timestamp() - '119 days'::interval)) AND ((state)::text = 'published'::text))",
+                        "Startup Cost": 461.41,
+                        "Async Capable": false,
+                        "Relation Name": "lf_listings",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Exact Heap Blocks": 96,
+                        "Local Read Blocks": 0,
+                        "Lossy Heap Blocks": 0,
+                        "Shared Hit Blocks": 170,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Filter": 82,
+                        "Rows Removed by Index Recheck": 0
+                    }
+                ],
+                "Disabled": false,
+                "Sort Key": [
+                    "id DESC"
+                ],
+                "Node Type": "Sort",
+                "Plan Rows": 15,
+                "Plan Width": 66,
+                "Total Cost": 784.75,
+                "Actual Rows": 14.00,
+                "Sort Method": "quicksort",
+                "Actual Loops": 1,
+                "Startup Cost": 784.71,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Sort Space Type": "Memory",
+                "Sort Space Used": 26,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 170,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 15,
+        "Plan Width": 66,
+        "Total Cost": 784.75,
+        "Actual Rows": 14.00,
+        "Actual Loops": 1,
+        "Startup Cost": 784.71,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 170,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.044,
+    "Execution Time": 0.384
+}
+9 lf_listing_place_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_listings",
+                        "Plans": [
+                            {
+                                "Disabled": false,
+                                "Node Type": "Bitmap Index Scan",
+                                "Plan Rows": 15,
+                                "Index Cond": "((location_id = 48) AND (event_at >= (transaction_timestamp() - '130 days'::interval)) AND (event_at <= (transaction_timestamp() - '110 days'::interval)))",
+                                "Index Name": "lf_listing_place_idx",
+                                "Plan Width": 0,
+                                "Total Cost": 4.48,
+                                "Actual Rows": 15.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.00,
+                                "Async Capable": false,
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Node Type": "Bitmap Heap Scan",
+                        "Plan Rows": 15,
+                        "Plan Width": 66,
+                        "Total Cost": 61.99,
+                        "Actual Rows": 15.00,
+                        "Actual Loops": 1,
+                        "Recheck Cond": "((location_id = 48) AND (event_at >= (transaction_timestamp() - '130 days'::interval)) AND (event_at <= (transaction_timestamp() - '110 days'::interval)) AND ((state)::text = 'published'::text))",
+                        "Startup Cost": 4.49,
+                        "Async Capable": false,
+                        "Relation Name": "lf_listings",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Exact Heap Blocks": 15,
+                        "Local Read Blocks": 0,
+                        "Lossy Heap Blocks": 0,
+                        "Shared Hit Blocks": 17,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Index Recheck": 0
+                    }
+                ],
+                "Disabled": false,
+                "Sort Key": [
+                    "id DESC"
+                ],
+                "Node Type": "Sort",
+                "Plan Rows": 15,
+                "Plan Width": 66,
+                "Total Cost": 62.32,
+                "Actual Rows": 15.00,
+                "Sort Method": "quicksort",
+                "Actual Loops": 1,
+                "Startup Cost": 62.29,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Sort Space Type": "Memory",
+                "Sort Space Used": 26,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 17,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 15,
+        "Plan Width": 66,
+        "Total Cost": 62.32,
+        "Actual Rows": 15.00,
+        "Actual Loops": 1,
+        "Startup Cost": 62.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 17,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.050,
+    "Execution Time": 0.017
+}
+9 lf_listing_place_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_listings",
+                "Filter": "((location_id = 48) AND (event_at >= (transaction_timestamp() - '130 days'::interval)) AND (event_at <= (transaction_timestamp() - '110 days'::interval)))",
+                "Disabled": false,
+                "Node Type": "Index Scan",
+                "Plan Rows": 15,
+                "Index Name": "lf_listing_feed_idx",
+                "Plan Width": 66,
+                "Total Cost": 1557.03,
+                "Actual Rows": 15.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Relation Name": "lf_listings",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 2316,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 15947
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 15,
+        "Plan Width": 66,
+        "Total Cost": 1557.03,
+        "Actual Rows": 15.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 2316,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.047,
+    "Execution Time": 2.153
+}
+10 lf_listing_feed_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_listings",
+                "Disabled": false,
+                "Node Type": "Index Scan",
+                "Plan Rows": 10033,
+                "Index Cond": "(id < 50007)",
+                "Index Name": "lf_listing_feed_idx",
+                "Plan Width": 66,
+                "Total Cost": 823.00,
+                "Actual Rows": 20.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Relation Name": "lf_listings",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 6,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Index Recheck": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 20,
+        "Plan Width": 66,
+        "Total Cost": 1.93,
+        "Actual Rows": 20.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 6,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.035,
+    "Execution Time": 0.010
+}
+10 lf_listing_feed_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_listings",
+                "Filter": "((state)::text = 'published'::text)",
+                "Disabled": false,
+                "Node Type": "Index Scan",
+                "Plan Rows": 10033,
+                "Index Cond": "(id < 50007)",
+                "Index Name": "lf_listings_pkey",
+                "Plan Width": 66,
+                "Total Cost": 3735.94,
+                "Actual Rows": 20.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Relation Name": "lf_listings",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Backward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 7,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 80,
+                "Rows Removed by Index Recheck": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 20,
+        "Plan Width": 66,
+        "Total Cost": 7.74,
+        "Actual Rows": 20.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 7,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.030,
+    "Execution Time": 0.021
+}
+11 lf_listing_text_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_listings",
+                        "Plans": [
+                            {
+                                "Disabled": false,
+                                "Node Type": "Bitmap Index Scan",
+                                "Plan Rows": 18,
+                                "Index Cond": "(search_vector @@ '''термос'''::tsquery)",
+                                "Index Name": "lf_listing_text_idx",
+                                "Plan Width": 0,
+                                "Total Cost": 17.11,
+                                "Actual Rows": 21.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.00,
+                                "Async Capable": false,
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 3,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Node Type": "Bitmap Heap Scan",
+                        "Plan Rows": 18,
+                        "Plan Width": 66,
+                        "Total Cost": 85.51,
+                        "Actual Rows": 21.00,
+                        "Actual Loops": 1,
+                        "Recheck Cond": "((search_vector @@ '''термос'''::tsquery) AND ((state)::text = 'published'::text))",
+                        "Startup Cost": 17.11,
+                        "Async Capable": false,
+                        "Relation Name": "lf_listings",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Exact Heap Blocks": 21,
+                        "Local Read Blocks": 0,
+                        "Lossy Heap Blocks": 0,
+                        "Shared Hit Blocks": 24,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Index Recheck": 0
+                    }
+                ],
+                "Disabled": false,
+                "Sort Key": [
+                    "id DESC"
+                ],
+                "Node Type": "Sort",
+                "Plan Rows": 18,
+                "Plan Width": 66,
+                "Total Cost": 85.93,
+                "Actual Rows": 20.00,
+                "Sort Method": "quicksort",
+                "Actual Loops": 1,
+                "Startup Cost": 85.89,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Sort Space Type": "Memory",
+                "Sort Space Used": 27,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 24,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 18,
+        "Plan Width": 66,
+        "Total Cost": 85.93,
+        "Actual Rows": 20.00,
+        "Actual Loops": 1,
+        "Startup Cost": 85.89,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 24,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.038,
+    "Execution Time": 0.019
+}
+11 lf_listing_text_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_listings",
+                "Filter": "(search_vector @@ '''термос'''::tsquery)",
+                "Disabled": false,
+                "Node Type": "Index Scan",
+                "Plan Rows": 18,
+                "Index Name": "lf_listing_feed_idx",
+                "Plan Width": 66,
+                "Total Cost": 1174.62,
+                "Actual Rows": 20.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Relation Name": "lf_listings",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 2003,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 13977
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 18,
+        "Plan Width": 66,
+        "Total Cost": 1174.62,
+        "Actual Rows": 20.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 2003,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.041,
+    "Execution Time": 2.673
+}
+12 lf_claim_listing_idx WITH INDEX
+{
+    "Plan": {
+        "Alias": "lf_claims",
+        "Disabled": false,
+        "Node Type": "Index Scan",
+        "Plan Rows": 1,
+        "Index Cond": "((listing_id = 7) AND ((state)::text = ANY ('{accepted,fulfilled}'::text[])))",
+        "Index Name": "lf_claim_listing_idx",
+        "Plan Width": 8,
+        "Total Cost": 12.60,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Relation Name": "lf_claims",
+        "Index Searches": 1,
+        "Parallel Aware": false,
+        "Scan Direction": "Forward",
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 3,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Rows Removed by Index Recheck": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.024,
+    "Execution Time": 0.004
+}
+12 lf_claim_listing_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Alias": "lf_claims",
+        "Filter": "((state)::text = ANY ('{accepted,fulfilled}'::text[]))",
+        "Disabled": false,
+        "Node Type": "Index Scan",
+        "Plan Rows": 1,
+        "Index Cond": "(listing_id = 7)",
+        "Index Name": "lf_claims_id_listing_id_key",
+        "Plan Width": 8,
+        "Total Cost": 391.13,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Relation Name": "lf_claims",
+        "Index Searches": 1,
+        "Parallel Aware": false,
+        "Scan Direction": "Forward",
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 65,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Rows Removed by Filter": 0,
+        "Rows Removed by Index Recheck": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.021,
+    "Execution Time": 0.281
+}
+13 lf_message_history_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_messages",
+                "Plans": [
+                    {
+                        "Disabled": false,
+                        "Node Type": "Bitmap Index Scan",
+                        "Plan Rows": 6,
+                        "Index Cond": "(conversation_id = 4)",
+                        "Index Name": "lf_message_history_idx",
+                        "Plan Width": 0,
+                        "Total Cost": 4.46,
+                        "Actual Rows": 6.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.00,
+                        "Async Capable": false,
+                        "Index Searches": 1,
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 3,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0
+                    }
+                ],
+                "Disabled": false,
+                "Node Type": "Bitmap Heap Scan",
+                "Plan Rows": 6,
+                "Plan Width": 87,
+                "Total Cost": 27.41,
+                "Actual Rows": 6.00,
+                "Actual Loops": 1,
+                "Recheck Cond": "(conversation_id = 4)",
+                "Startup Cost": 4.46,
+                "Async Capable": false,
+                "Relation Name": "lf_messages",
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Exact Heap Blocks": 6,
+                "Local Read Blocks": 0,
+                "Lossy Heap Blocks": 0,
+                "Shared Hit Blocks": 9,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Index Recheck": 0
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "id"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 6,
+        "Plan Width": 87,
+        "Total Cost": 27.50,
+        "Actual Rows": 6.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 27.48,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 25,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 9,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.014,
+    "Execution Time": 0.010
+}
+13 lf_message_history_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_messages",
+                "Filter": "(conversation_id = 4)",
+                "Disabled": false,
+                "Node Type": "Seq Scan",
+                "Plan Rows": 6,
+                "Plan Width": 87,
+                "Total Cost": 2750.79,
+                "Actual Rows": 6.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.00,
+                "Async Capable": false,
+                "Relation Name": "lf_messages",
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 1518,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 98617
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "id"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 6,
+        "Plan Width": 87,
+        "Total Cost": 2750.88,
+        "Actual Rows": 6.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 2750.87,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 25,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1518,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.029,
+    "Execution Time": 5.882
+}
+14 lf_message_sender_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_messages",
+                "Disabled": false,
+                "Node Type": "Index Only Scan",
+                "Plan Rows": 1,
+                "Index Cond": "((sender_id = 20) AND (sent_at > (transaction_timestamp() - '00:01:00'::interval)))",
+                "Index Name": "lf_message_sender_idx",
+                "Plan Width": 0,
+                "Total Cost": 8.32,
+                "Actual Rows": 0.00,
+                "Actual Loops": 1,
+                "Heap Fetches": 0,
+                "Startup Cost": 0.30,
+                "Async Capable": false,
+                "Relation Name": "lf_messages",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 2,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Index Recheck": 0
+            }
+        ],
+        "Disabled": false,
+        "Strategy": "Plain",
+        "Node Type": "Aggregate",
+        "Plan Rows": 1,
+        "Plan Width": 1,
+        "Total Cost": 8.33,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Partial Mode": "Simple",
+        "Startup Cost": 8.32,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 2,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.017,
+    "Execution Time": 0.005
+}
+14 lf_message_sender_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_messages",
+                "Filter": "((sender_id = 20) AND (sent_at > (transaction_timestamp() - '00:01:00'::interval)))",
+                "Disabled": false,
+                "Node Type": "Seq Scan",
+                "Plan Rows": 1,
+                "Plan Width": 0,
+                "Total Cost": 3490.46,
+                "Actual Rows": 0.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.00,
+                "Async Capable": false,
+                "Relation Name": "lf_messages",
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 1518,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 98623
+            }
+        ],
+        "Disabled": false,
+        "Strategy": "Plain",
+        "Node Type": "Aggregate",
+        "Plan Rows": 1,
+        "Plan Width": 1,
+        "Total Cost": 3490.48,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Partial Mode": "Simple",
+        "Startup Cost": 3490.46,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1518,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.052,
+    "Execution Time": 9.193
+}
+15 lf_complaint_queue_idx WITH INDEX
+{
+    "Plan": {
+        "Alias": "lf_complaints",
+        "Disabled": false,
+        "Node Type": "Index Scan",
+        "Plan Rows": 494,
+        "Index Name": "lf_complaint_queue_idx",
+        "Plan Width": 87,
+        "Total Cost": 37.68,
+        "Actual Rows": 501.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.27,
+        "Async Capable": false,
+        "Relation Name": "lf_complaints",
+        "Index Searches": 1,
+        "Parallel Aware": false,
+        "Scan Direction": "Forward",
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 13,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.016,
+    "Execution Time": 0.064
+}
+15 lf_complaint_queue_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_complaints",
+                "Filter": "((state)::text = 'pending'::text)",
+                "Disabled": false,
+                "Node Type": "Seq Scan",
+                "Plan Rows": 494,
+                "Plan Width": 87,
+                "Total Cost": 1366.26,
+                "Actual Rows": 501.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.00,
+                "Async Capable": false,
+                "Relation Name": "lf_complaints",
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 860,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 40000
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "id"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 494,
+        "Plan Width": 87,
+        "Total Cost": 1389.60,
+        "Actual Rows": 501.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 1388.36,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 71,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 860,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.017,
+    "Execution Time": 4.038
+}
+16 lf_complaint_reporter_idx WITH INDEX
+{
+    "Plan": {
+        "Alias": "lf_complaints",
+        "Disabled": false,
+        "Node Type": "Index Scan",
+        "Plan Rows": 5,
+        "Index Cond": "(reporter_id = 20)",
+        "Index Name": "lf_complaint_reporter_idx",
+        "Plan Width": 118,
+        "Total Cost": 16.56,
+        "Actual Rows": 6.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Relation Name": "lf_complaints",
+        "Index Searches": 1,
+        "Parallel Aware": false,
+        "Scan Direction": "Forward",
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 4,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Rows Removed by Index Recheck": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.018,
+    "Execution Time": 0.005
+}
+16 lf_complaint_reporter_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_complaints",
+                "Filter": "(reporter_id = 20)",
+                "Disabled": false,
+                "Node Type": "Seq Scan",
+                "Plan Rows": 5,
+                "Plan Width": 118,
+                "Total Cost": 1366.26,
+                "Actual Rows": 6.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.00,
+                "Async Capable": false,
+                "Relation Name": "lf_complaints",
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 860,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 40495
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "id DESC"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 5,
+        "Plan Width": 118,
+        "Total Cost": 1366.33,
+        "Actual Rows": 6.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 1366.32,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 25,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 860,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.017,
+    "Execution Time": 2.221
+}
+17 lf_complaint_listing_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_complaints",
+                "Disabled": false,
+                "Node Type": "Index Only Scan",
+                "Plan Rows": 1,
+                "Index Cond": "(listing_id = 5049)",
+                "Index Name": "lf_complaint_listing_idx",
+                "Plan Width": 0,
+                "Total Cost": 8.29,
+                "Actual Rows": 1.00,
+                "Actual Loops": 1,
+                "Heap Fetches": 1,
+                "Startup Cost": 0.27,
+                "Subplan Name": "InitPlan 1",
+                "Async Capable": false,
+                "Relation Name": "lf_complaints",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 3,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "InitPlan",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Index Recheck": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Result",
+        "Plan Rows": 1,
+        "Plan Width": 1,
+        "Total Cost": 8.30,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 8.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 3,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.022,
+    "Execution Time": 0.004
+}
+17 lf_complaint_listing_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_complaints",
+                "Filter": "(listing_id = 5049)",
+                "Disabled": false,
+                "Node Type": "Index Scan",
+                "Plan Rows": 1,
+                "Index Name": "lf_complaint_queue_idx",
+                "Plan Width": 0,
+                "Total Cost": 38.92,
+                "Actual Rows": 1.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.27,
+                "Subplan Name": "InitPlan 1",
+                "Async Capable": false,
+                "Relation Name": "lf_complaints",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 13,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "InitPlan",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Filter": 499
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Result",
+        "Plan Rows": 1,
+        "Plan Width": 1,
+        "Total Cost": 38.93,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 38.92,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 13,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.015,
+    "Execution Time": 0.047
+}
+18 lf_permission_applicant_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "p",
+                "Disabled": false,
+                "Node Type": "Index Scan",
+                "Plan Rows": 5,
+                "Index Cond": "(applicant_id = 12)",
+                "Index Name": "lf_permission_applicant_idx",
+                "Plan Width": 67,
+                "Total Cost": 15.37,
+                "Actual Rows": 5.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.28,
+                "Async Capable": false,
+                "Relation Name": "lf_auction_permissions",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 3,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Index Recheck": 0
+            },
+            {
+                "Alias": "l",
+                "Disabled": false,
+                "Node Type": "Index Scan",
+                "Plan Rows": 1,
+                "Index Cond": "(id = p.listing_id)",
+                "Index Name": "lf_listings_pkey",
+                "Plan Width": 45,
+                "Total Cost": 8.31,
+                "Actual Rows": 1.00,
+                "Actual Loops": 5,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Relation Name": "lf_listings",
+                "Index Searches": 5,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 15,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Inner",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Index Recheck": 0
+            }
+        ],
+        "Disabled": false,
+        "Join Type": "Inner",
+        "Node Type": "Nested Loop",
+        "Plan Rows": 5,
+        "Plan Width": 104,
+        "Total Cost": 56.92,
+        "Actual Rows": 5.00,
+        "Actual Loops": 1,
+        "Inner Unique": true,
+        "Startup Cost": 0.57,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 18,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 3,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.061,
+    "Execution Time": 0.012
+}
+18 lf_permission_applicant_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "p",
+                        "Filter": "(applicant_id = 12)",
+                        "Disabled": false,
+                        "Node Type": "Seq Scan",
+                        "Plan Rows": 5,
+                        "Plan Width": 67,
+                        "Total Cost": 70.28,
+                        "Actual Rows": 5.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.00,
+                        "Async Capable": false,
+                        "Relation Name": "lf_auction_permissions",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 39,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Filter": 2497
+                    },
+                    {
+                        "Alias": "l",
+                        "Disabled": false,
+                        "Node Type": "Index Scan",
+                        "Plan Rows": 1,
+                        "Index Cond": "(id = p.listing_id)",
+                        "Index Name": "lf_listings_pkey",
+                        "Plan Width": 45,
+                        "Total Cost": 8.31,
+                        "Actual Rows": 1.00,
+                        "Actual Loops": 5,
+                        "Startup Cost": 0.29,
+                        "Async Capable": false,
+                        "Relation Name": "lf_listings",
+                        "Index Searches": 5,
+                        "Parallel Aware": false,
+                        "Scan Direction": "Forward",
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 15,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Inner",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Index Recheck": 0
+                    }
+                ],
+                "Disabled": false,
+                "Join Type": "Inner",
+                "Node Type": "Nested Loop",
+                "Plan Rows": 5,
+                "Plan Width": 104,
+                "Total Cost": 111.83,
+                "Actual Rows": 5.00,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 54,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Sort Key": [
+            "p.id DESC"
+        ],
+        "Node Type": "Sort",
+        "Plan Rows": 5,
+        "Plan Width": 104,
+        "Total Cost": 111.90,
+        "Actual Rows": 5.00,
+        "Sort Method": "quicksort",
+        "Actual Loops": 1,
+        "Startup Cost": 111.88,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Sort Space Type": "Memory",
+        "Sort Space Used": 25,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 54,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 3,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.059,
+    "Execution Time": 0.153
+}
+19 lf_auction_due_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_auctions",
+                        "Plans": [
+                            {
+                                "Disabled": false,
+                                "Node Type": "Bitmap Index Scan",
+                                "Plan Rows": 22,
+                                "Index Cond": "(ends_at <= (transaction_timestamp() + '2 days'::interval))",
+                                "Index Name": "lf_auction_due_idx",
+                                "Plan Width": 0,
+                                "Total Cost": 8.44,
+                                "Actual Rows": 217.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.00,
+                                "Async Capable": false,
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Node Type": "Bitmap Heap Scan",
+                        "Plan Rows": 22,
+                        "Plan Width": 16,
+                        "Total Cost": 54.30,
+                        "Actual Rows": 22.00,
+                        "Actual Loops": 1,
+                        "Recheck Cond": "((ends_at <= (transaction_timestamp() + '2 days'::interval)) AND ((state)::text = ANY ('{scheduled,active}'::text[])))",
+                        "Startup Cost": 8.45,
+                        "Async Capable": false,
+                        "Relation Name": "lf_auctions",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Exact Heap Blocks": 34,
+                        "Local Read Blocks": 0,
+                        "Lossy Heap Blocks": 0,
+                        "Shared Hit Blocks": 36,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Index Recheck": 0
+                    }
+                ],
+                "Disabled": false,
+                "Sort Key": [
+                    "ends_at",
+                    "id"
+                ],
+                "Node Type": "Sort",
+                "Plan Rows": 22,
+                "Plan Width": 16,
+                "Total Cost": 54.85,
+                "Actual Rows": 22.00,
+                "Sort Method": "quicksort",
+                "Actual Loops": 1,
+                "Startup Cost": 54.79,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Sort Space Type": "Memory",
+                "Sort Space Used": 25,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 36,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 22,
+        "Plan Width": 16,
+        "Total Cost": 54.85,
+        "Actual Rows": 22.00,
+        "Actual Loops": 1,
+        "Startup Cost": 54.79,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 36,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.043,
+    "Execution Time": 0.036
+}
+19 lf_auction_due_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_auctions",
+                        "Plans": [
+                            {
+                                "Disabled": false,
+                                "Node Type": "Bitmap Index Scan",
+                                "Plan Rows": 251,
+                                "Index Name": "lf_auction_open_uq",
+                                "Plan Width": 0,
+                                "Total Cost": 37.53,
+                                "Actual Rows": 2501.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.00,
+                                "Async Capable": false,
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 8,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Filter": "(((state)::text = ANY ('{scheduled,active}'::text[])) AND (ends_at <= (transaction_timestamp() + '2 days'::interval)))",
+                        "Disabled": false,
+                        "Node Type": "Bitmap Heap Scan",
+                        "Plan Rows": 22,
+                        "Plan Width": 16,
+                        "Total Cost": 108.55,
+                        "Actual Rows": 22.00,
+                        "Actual Loops": 1,
+                        "Recheck Cond": "((state)::text = ANY ('{scheduled,active,suspended}'::text[]))",
+                        "Startup Cost": 37.53,
+                        "Async Capable": false,
+                        "Relation Name": "lf_auctions",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Exact Heap Blocks": 34,
+                        "Local Read Blocks": 0,
+                        "Lossy Heap Blocks": 0,
+                        "Shared Hit Blocks": 42,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Filter": 229,
+                        "Rows Removed by Index Recheck": 0
+                    }
+                ],
+                "Disabled": false,
+                "Sort Key": [
+                    "ends_at",
+                    "id"
+                ],
+                "Node Type": "Sort",
+                "Plan Rows": 22,
+                "Plan Width": 16,
+                "Total Cost": 109.10,
+                "Actual Rows": 22.00,
+                "Sort Method": "quicksort",
+                "Actual Loops": 1,
+                "Startup Cost": 109.04,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Sort Space Type": "Memory",
+                "Sort Space Used": 25,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 42,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 22,
+        "Plan Width": 16,
+        "Total Cost": 109.10,
+        "Actual Rows": 22.00,
+        "Actual Loops": 1,
+        "Startup Cost": 109.04,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 42,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.030,
+    "Execution Time": 0.214
+}
+20 lf_bid_winner_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Alias": "lf_bids",
+                "Disabled": false,
+                "Node Type": "Index Only Scan",
+                "Plan Rows": 152,
+                "Index Cond": "(auction_id = 1)",
+                "Index Name": "lf_bid_winner_idx",
+                "Plan Width": 13,
+                "Total Cost": 416.78,
+                "Actual Rows": 1.00,
+                "Actual Loops": 1,
+                "Heap Fetches": 1,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Relation Name": "lf_bids",
+                "Index Searches": 1,
+                "Parallel Aware": false,
+                "Scan Direction": "Forward",
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 3,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Rows Removed by Index Recheck": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 1,
+        "Plan Width": 13,
+        "Total Cost": 3.03,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 3,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.016,
+    "Execution Time": 0.007
+}
+20 lf_bid_winner_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_bids",
+                        "Plans": [
+                            {
+                                "Disabled": false,
+                                "Node Type": "Bitmap Index Scan",
+                                "Plan Rows": 152,
+                                "Index Cond": "(auction_id = 1)",
+                                "Index Name": "lf_bids_auction_id_id_key",
+                                "Plan Width": 0,
+                                "Total Cost": 9.43,
+                                "Actual Rows": 152.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.00,
+                                "Async Capable": false,
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Node Type": "Bitmap Heap Scan",
+                        "Plan Rows": 152,
+                        "Plan Width": 13,
+                        "Total Cost": 173.08,
+                        "Actual Rows": 152.00,
+                        "Actual Loops": 1,
+                        "Recheck Cond": "(auction_id = 1)",
+                        "Startup Cost": 9.46,
+                        "Async Capable": false,
+                        "Relation Name": "lf_bids",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Exact Heap Blocks": 4,
+                        "Local Read Blocks": 0,
+                        "Lossy Heap Blocks": 0,
+                        "Shared Hit Blocks": 6,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Index Recheck": 0
+                    }
+                ],
+                "Disabled": false,
+                "Sort Key": [
+                    "amount DESC",
+                    "id"
+                ],
+                "Node Type": "Sort",
+                "Plan Rows": 152,
+                "Plan Width": 13,
+                "Total Cost": 174.22,
+                "Actual Rows": 1.00,
+                "Sort Method": "top-N heapsort",
+                "Actual Loops": 1,
+                "Startup Cost": 173.84,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Sort Space Type": "Memory",
+                "Sort Space Used": 25,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 6,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 1,
+        "Plan Width": 13,
+        "Total Cost": 173.84,
+        "Actual Rows": 1.00,
+        "Actual Loops": 1,
+        "Startup Cost": 173.84,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 6,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.013,
+    "Execution Time": 0.039
+}
+21 lf_notification_user_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_notifications",
+                        "Plans": [
+                            {
+                                "Disabled": false,
+                                "Node Type": "Bitmap Index Scan",
+                                "Plan Rows": 6,
+                                "Index Cond": "(user_id = 20)",
+                                "Index Name": "lf_notification_user_idx",
+                                "Plan Width": 0,
+                                "Total Cost": 4.33,
+                                "Actual Rows": 6.00,
+                                "Actual Loops": 1,
+                                "Startup Cost": 0.00,
+                                "Async Capable": false,
+                                "Index Searches": 1,
+                                "Parallel Aware": false,
+                                "Local Hit Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Parent Relationship": "Outer",
+                                "Temp Written Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0
+                            }
+                        ],
+                        "Disabled": false,
+                        "Node Type": "Bitmap Heap Scan",
+                        "Plan Rows": 6,
+                        "Plan Width": 80,
+                        "Total Cost": 26.73,
+                        "Actual Rows": 6.00,
+                        "Actual Loops": 1,
+                        "Recheck Cond": "(user_id = 20)",
+                        "Startup Cost": 4.34,
+                        "Async Capable": false,
+                        "Relation Name": "lf_notifications",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Exact Heap Blocks": 6,
+                        "Local Read Blocks": 0,
+                        "Lossy Heap Blocks": 0,
+                        "Shared Hit Blocks": 8,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Index Recheck": 0
+                    }
+                ],
+                "Disabled": false,
+                "Sort Key": [
+                    "id DESC"
+                ],
+                "Node Type": "Sort",
+                "Plan Rows": 6,
+                "Plan Width": 80,
+                "Total Cost": 26.82,
+                "Actual Rows": 6.00,
+                "Sort Method": "quicksort",
+                "Actual Loops": 1,
+                "Startup Cost": 26.81,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Sort Space Type": "Memory",
+                "Sort Space Used": 25,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 8,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 6,
+        "Plan Width": 80,
+        "Total Cost": 26.82,
+        "Actual Rows": 6.00,
+        "Actual Loops": 1,
+        "Startup Cost": 26.81,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 8,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.013,
+    "Execution Time": 0.010
+}
+21 lf_notification_user_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_notifications",
+                        "Filter": "(user_id = 20)",
+                        "Disabled": false,
+                        "Node Type": "Seq Scan",
+                        "Plan Rows": 6,
+                        "Plan Width": 80,
+                        "Total Cost": 1286.04,
+                        "Actual Rows": 6.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.00,
+                        "Async Capable": false,
+                        "Relation Name": "lf_notifications",
+                        "Parallel Aware": false,
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 686,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Filter": 47997
+                    }
+                ],
+                "Disabled": false,
+                "Sort Key": [
+                    "id DESC"
+                ],
+                "Node Type": "Sort",
+                "Plan Rows": 6,
+                "Plan Width": 80,
+                "Total Cost": 1286.13,
+                "Actual Rows": 6.00,
+                "Sort Method": "quicksort",
+                "Actual Loops": 1,
+                "Startup Cost": 1286.12,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Sort Space Type": "Memory",
+                "Sort Space Used": 25,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 686,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 6,
+        "Plan Width": 80,
+        "Total Cost": 1286.13,
+        "Actual Rows": 6.00,
+        "Actual Loops": 1,
+        "Startup Cost": 1286.12,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 686,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.012,
+    "Execution Time": 2.552
+}
+22 lf_outbox_pending_idx WITH INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_outbox_events",
+                        "Filter": "((delivered_at IS NULL) AND (next_attempt_at <= transaction_timestamp()))",
+                        "Disabled": false,
+                        "Node Type": "Index Scan",
+                        "Plan Rows": 549,
+                        "Index Name": "lf_outbox_pending_idx",
+                        "Plan Width": 71,
+                        "Total Cost": 42.00,
+                        "Actual Rows": 20.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.28,
+                        "Async Capable": false,
+                        "Relation Name": "lf_outbox_events",
+                        "Index Searches": 1,
+                        "Parallel Aware": false,
+                        "Scan Direction": "Forward",
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 23,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Filter": 0
+                    }
+                ],
+                "Disabled": false,
+                "Node Type": "LockRows",
+                "Plan Rows": 549,
+                "Plan Width": 71,
+                "Total Cost": 47.49,
+                "Actual Rows": 20.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.28,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 43,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 20,
+        "Plan Width": 71,
+        "Total Cost": 2.00,
+        "Actual Rows": 20.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.28,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 43,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.017,
+    "Execution Time": 0.022
+}
+22 lf_outbox_pending_idx WITHOUT INDEX
+{
+    "Plan": {
+        "Plans": [
+            {
+                "Plans": [
+                    {
+                        "Alias": "lf_outbox_events",
+                        "Filter": "((delivered_at IS NULL) AND (next_attempt_at <= transaction_timestamp()))",
+                        "Disabled": false,
+                        "Node Type": "Index Scan",
+                        "Plan Rows": 549,
+                        "Index Name": "lf_outbox_events_pkey",
+                        "Plan Width": 71,
+                        "Total Cost": 3721.18,
+                        "Actual Rows": 20.00,
+                        "Actual Loops": 1,
+                        "Startup Cost": 0.29,
+                        "Async Capable": false,
+                        "Relation Name": "lf_outbox_events",
+                        "Index Searches": 1,
+                        "Parallel Aware": false,
+                        "Scan Direction": "Forward",
+                        "Local Hit Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Shared Hit Blocks": 57,
+                        "Shared Read Blocks": 0,
+                        "Parent Relationship": "Outer",
+                        "Temp Written Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Rows Removed by Filter": 3007
+                    }
+                ],
+                "Disabled": false,
+                "Node Type": "LockRows",
+                "Plan Rows": 549,
+                "Plan Width": 71,
+                "Total Cost": 3726.67,
+                "Actual Rows": 20.00,
+                "Actual Loops": 1,
+                "Startup Cost": 0.29,
+                "Async Capable": false,
+                "Parallel Aware": false,
+                "Local Hit Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Local Read Blocks": 0,
+                "Shared Hit Blocks": 77,
+                "Shared Read Blocks": 0,
+                "Parent Relationship": "Outer",
+                "Temp Written Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0
+            }
+        ],
+        "Disabled": false,
+        "Node Type": "Limit",
+        "Plan Rows": 20,
+        "Plan Width": 71,
+        "Total Cost": 136.04,
+        "Actual Rows": 20.00,
+        "Actual Loops": 1,
+        "Startup Cost": 0.29,
+        "Async Capable": false,
+        "Parallel Aware": false,
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 77,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Planning": {
+        "Local Hit Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Local Read Blocks": 0,
+        "Shared Hit Blocks": 1,
+        "Shared Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0
+    },
+    "Triggers": [
+    ],
+    "Planning Time": 0.016,
+    "Execution Time": 0.323
+}

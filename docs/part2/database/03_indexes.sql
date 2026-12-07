@@ -34,4 +34,4 @@ CREATE INDEX lf_bid_winner_idx ON lf_bids(auction_id,amount DESC,id);
 
 -- Уведомления для всех прецедентов.
 CREATE INDEX lf_notification_user_idx ON lf_notifications(user_id,id DESC);
-CREATE INDEX lf_outbox_pending_idx ON lf_outbox_events(next_attempt_at,id) WHERE delivered_at IS NULL;
+CREATE INDEX lf_outbox_pending_idx ON lf_outbox_events(id) WHERE delivered_at IS NULL;
