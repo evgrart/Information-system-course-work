@@ -48,10 +48,6 @@ CREATE TEMP TABLE bench_queries(
 -- Запросы повторяют выборки приложения и PL/pgSQL. Для операций записи
 -- измеряем поиск строк по тому же условию, чтобы обе выборки были на одних данных.
 INSERT INTO bench_queries(uc,operation,index_name,query) VALUES
-('UC-01','Очередь проверки профилей','lf_verification_queue_idx',$q$
- SELECT v.id,v.state,v.reason,u.id AS user_id,u.display_name,u.email_confirmed_at
- FROM lf_verifications v JOIN lf_users u ON u.id=v.user_id
- WHERE v.state='pending' ORDER BY v.id$q$),
 ('UC-01','Сеансы для отзыва','lf_refresh_user_idx',format($q$
  SELECT id FROM lf_refresh_tokens WHERE user_id=%s AND revoked_at IS NULL$q$,:bench_user)),
 ('UC-01','Повторное письмо','lf_verification_token_user_idx',format($q$

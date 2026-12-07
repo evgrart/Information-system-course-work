@@ -1,6 +1,5 @@
 -- UC-01. Очередь проверки, отзыв сеансов, повторное письмо, подписка и заказы.
 CREATE UNIQUE INDEX lf_verification_pending_uq ON lf_verifications(user_id) WHERE state='pending';
-CREATE INDEX lf_verification_queue_idx ON lf_verifications(id) WHERE state='pending';
 CREATE INDEX lf_refresh_user_idx ON lf_refresh_tokens(user_id) WHERE revoked_at IS NULL;
 CREATE INDEX lf_verification_token_user_idx ON lf_verification_tokens(user_id,purpose,created_at);
 CREATE INDEX lf_subscription_access_idx ON lf_subscriptions(user_id,ends_at DESC);

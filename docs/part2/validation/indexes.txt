@@ -36,350 +36,29 @@ listings,80007
 verification_tokens,48002
 MEDIANS_MS
 n,uc,operation,index_name,with_index_ms,without_index_ms,speedup,used
-1,UC-01,Очередь проверки профилей,lf_verification_queue_idx,1.366,1.364,1.00,t
-2,UC-01,Сеансы для отзыва,lf_refresh_user_idx,0.003,4.150,1383.33,t
-3,UC-01,Повторное письмо,lf_verification_token_user_idx,0.005,4.417,883.40,t
-4,UC-01,Действующая подписка,lf_subscription_access_idx,0.005,0.008,1.60,t
-5,UC-01,Заказы в кабинете,lf_payment_user_idx,0.015,2.069,137.93,t
-6,UC-02,Объявления автора,lf_listing_author_idx,0.005,7.093,1418.60,t
-7,UC-02,Очередь модерации,lf_listing_moderation_idx,1.721,12.903,7.50,t
-8,UC-03,"Тип, категория и период",lf_listing_search_idx,0.016,0.384,24.00,t
-9,UC-03,Место и период,lf_listing_place_idx,0.017,2.153,126.65,t
-10,UC-03,Страница каталога,lf_listing_feed_idx,0.010,0.021,2.10,t
-11,UC-03,Поиск слова «термос»,lf_listing_text_idx,0.019,2.673,140.68,t
-12,UC-03,Получатель уведомления о возврате,lf_claim_listing_idx,0.004,0.281,70.25,t
-13,UC-03,Сообщения диалога,lf_message_history_idx,0.010,5.882,588.20,t
-14,UC-03,Лимит сообщений за минуту,lf_message_sender_idx,0.005,9.193,1838.60,t
-15,UC-04,Очередь открытых жалоб,lf_complaint_queue_idx,0.064,4.038,63.09,t
-16,UC-04,Жалобы пользователя,lf_complaint_reporter_idx,0.005,2.221,444.20,t
-17,UC-04,Открытый спор по находке,lf_complaint_listing_idx,0.004,0.047,11.75,t
-18,UC-05,Допуски продавца,lf_permission_applicant_idx,0.012,0.153,12.75,t
-19,UC-05,Торги к завершению,lf_auction_due_idx,0.036,0.214,5.94,t
-20,UC-05,Победившая ставка,lf_bid_winner_idx,0.007,0.039,5.57,t
-21,UC-01–05,Последние уведомления,lf_notification_user_idx,0.010,2.552,255.20,t
-22,UC-01–05,Очередь отправки уведомлений,lf_outbox_pending_idx,0.022,0.323,14.68,t
+1,UC-01,Сеансы для отзыва,lf_refresh_user_idx,0.004,5.727,1431.75,t
+2,UC-01,Повторное письмо,lf_verification_token_user_idx,0.008,6.745,843.13,t
+3,UC-01,Действующая подписка,lf_subscription_access_idx,0.007,0.012,1.71,t
+4,UC-01,Заказы в кабинете,lf_payment_user_idx,0.029,4.039,139.28,t
+5,UC-02,Объявления автора,lf_listing_author_idx,0.008,9.253,1156.63,t
+6,UC-02,Очередь модерации,lf_listing_moderation_idx,1.966,12.615,6.42,t
+7,UC-03,"Тип, категория и период",lf_listing_search_idx,0.016,0.410,25.63,t
+8,UC-03,Место и период,lf_listing_place_idx,0.017,2.113,124.29,t
+9,UC-03,Страница каталога,lf_listing_feed_idx,0.010,0.021,2.10,t
+10,UC-03,Поиск слова «термос»,lf_listing_text_idx,0.019,2.653,139.63,t
+11,UC-03,Получатель уведомления о возврате,lf_claim_listing_idx,0.004,0.281,70.25,t
+12,UC-03,Сообщения диалога,lf_message_history_idx,0.010,5.861,586.10,t
+13,UC-03,Лимит сообщений за минуту,lf_message_sender_idx,0.005,9.067,1813.40,t
+14,UC-04,Очередь открытых жалоб,lf_complaint_queue_idx,0.065,3.984,61.29,t
+15,UC-04,Жалобы пользователя,lf_complaint_reporter_idx,0.005,2.223,444.60,t
+16,UC-04,Открытый спор по находке,lf_complaint_listing_idx,0.004,0.047,11.75,t
+17,UC-05,Допуски продавца,lf_permission_applicant_idx,0.012,0.151,12.58,t
+18,UC-05,Торги к завершению,lf_auction_due_idx,0.036,0.213,5.92,t
+19,UC-05,Победившая ставка,lf_bid_winner_idx,0.007,0.039,5.57,t
+20,UC-01–05,Последние уведомления,lf_notification_user_idx,0.010,2.556,255.60,t
+21,UC-01–05,Очередь отправки уведомлений,lf_outbox_pending_idx,0.021,0.322,15.33,t
 REPRESENTATIVE_PLANS
-1 lf_verification_queue_idx WITH INDEX
-{
-    "Plan": {
-        "Plans": [
-            {
-                "Plans": [
-                    {
-                        "Alias": "u",
-                        "Disabled": false,
-                        "Node Type": "Seq Scan",
-                        "Plan Rows": 8103,
-                        "Plan Width": 37,
-                        "Total Cost": 357.03,
-                        "Actual Rows": 8103.00,
-                        "Actual Loops": 1,
-                        "Startup Cost": 0.00,
-                        "Async Capable": false,
-                        "Relation Name": "lf_users",
-                        "Parallel Aware": false,
-                        "Local Hit Blocks": 0,
-                        "Temp Read Blocks": 0,
-                        "Local Read Blocks": 0,
-                        "Shared Hit Blocks": 276,
-                        "Shared Read Blocks": 0,
-                        "Parent Relationship": "Outer",
-                        "Temp Written Blocks": 0,
-                        "Local Dirtied Blocks": 0,
-                        "Local Written Blocks": 0,
-                        "Shared Dirtied Blocks": 0,
-                        "Shared Written Blocks": 0
-                    },
-                    {
-                        "Plans": [
-                            {
-                                "Alias": "v",
-                                "Disabled": false,
-                                "Node Type": "Index Scan",
-                                "Plan Rows": 97,
-                                "Index Name": "lf_verification_queue_idx",
-                                "Plan Width": 56,
-                                "Total Cost": 145.10,
-                                "Actual Rows": 97.00,
-                                "Actual Loops": 1,
-                                "Startup Cost": 0.27,
-                                "Async Capable": false,
-                                "Relation Name": "lf_verifications",
-                                "Index Searches": 1,
-                                "Parallel Aware": false,
-                                "Scan Direction": "Forward",
-                                "Local Hit Blocks": 0,
-                                "Temp Read Blocks": 0,
-                                "Local Read Blocks": 0,
-                                "Shared Hit Blocks": 84,
-                                "Shared Read Blocks": 0,
-                                "Parent Relationship": "Outer",
-                                "Temp Written Blocks": 0,
-                                "Local Dirtied Blocks": 0,
-                                "Local Written Blocks": 0,
-                                "Shared Dirtied Blocks": 0,
-                                "Shared Written Blocks": 0
-                            }
-                        ],
-                        "Disabled": false,
-                        "Node Type": "Hash",
-                        "Plan Rows": 97,
-                        "Plan Width": 56,
-                        "Total Cost": 145.10,
-                        "Actual Rows": 97.00,
-                        "Actual Loops": 1,
-                        "Hash Batches": 1,
-                        "Hash Buckets": 1024,
-                        "Startup Cost": 145.10,
-                        "Async Capable": false,
-                        "Parallel Aware": false,
-                        "Local Hit Blocks": 0,
-                        "Temp Read Blocks": 0,
-                        "Local Read Blocks": 0,
-                        "Peak Memory Usage": 14,
-                        "Shared Hit Blocks": 84,
-                        "Shared Read Blocks": 0,
-                        "Parent Relationship": "Inner",
-                        "Temp Written Blocks": 0,
-                        "Local Dirtied Blocks": 0,
-                        "Local Written Blocks": 0,
-                        "Original Hash Batches": 1,
-                        "Original Hash Buckets": 1024,
-                        "Shared Dirtied Blocks": 0,
-                        "Shared Written Blocks": 0
-                    }
-                ],
-                "Disabled": false,
-                "Hash Cond": "(u.id = v.user_id)",
-                "Join Type": "Inner",
-                "Node Type": "Hash Join",
-                "Plan Rows": 97,
-                "Plan Width": 85,
-                "Total Cost": 534.70,
-                "Actual Rows": 97.00,
-                "Actual Loops": 1,
-                "Inner Unique": false,
-                "Startup Cost": 146.31,
-                "Async Capable": false,
-                "Parallel Aware": false,
-                "Local Hit Blocks": 0,
-                "Temp Read Blocks": 0,
-                "Local Read Blocks": 0,
-                "Shared Hit Blocks": 360,
-                "Shared Read Blocks": 0,
-                "Parent Relationship": "Outer",
-                "Temp Written Blocks": 0,
-                "Local Dirtied Blocks": 0,
-                "Local Written Blocks": 0,
-                "Shared Dirtied Blocks": 0,
-                "Shared Written Blocks": 0
-            }
-        ],
-        "Disabled": false,
-        "Sort Key": [
-            "v.id"
-        ],
-        "Node Type": "Sort",
-        "Plan Rows": 97,
-        "Plan Width": 85,
-        "Total Cost": 538.14,
-        "Actual Rows": 97.00,
-        "Sort Method": "quicksort",
-        "Actual Loops": 1,
-        "Startup Cost": 537.90,
-        "Async Capable": false,
-        "Parallel Aware": false,
-        "Sort Space Type": "Memory",
-        "Sort Space Used": 31,
-        "Local Hit Blocks": 0,
-        "Temp Read Blocks": 0,
-        "Local Read Blocks": 0,
-        "Shared Hit Blocks": 360,
-        "Shared Read Blocks": 0,
-        "Temp Written Blocks": 0,
-        "Local Dirtied Blocks": 0,
-        "Local Written Blocks": 0,
-        "Shared Dirtied Blocks": 0,
-        "Shared Written Blocks": 0
-    },
-    "Planning": {
-        "Local Hit Blocks": 0,
-        "Temp Read Blocks": 0,
-        "Local Read Blocks": 0,
-        "Shared Hit Blocks": 6,
-        "Shared Read Blocks": 0,
-        "Temp Written Blocks": 0,
-        "Local Dirtied Blocks": 0,
-        "Local Written Blocks": 0,
-        "Shared Dirtied Blocks": 0,
-        "Shared Written Blocks": 0
-    },
-    "Triggers": [
-    ],
-    "Planning Time": 0.055,
-    "Execution Time": 1.366
-}
-1 lf_verification_queue_idx WITHOUT INDEX
-{
-    "Plan": {
-        "Plans": [
-            {
-                "Plans": [
-                    {
-                        "Alias": "u",
-                        "Disabled": false,
-                        "Node Type": "Seq Scan",
-                        "Plan Rows": 8103,
-                        "Plan Width": 37,
-                        "Total Cost": 357.03,
-                        "Actual Rows": 8103.00,
-                        "Actual Loops": 1,
-                        "Startup Cost": 0.00,
-                        "Async Capable": false,
-                        "Relation Name": "lf_users",
-                        "Parallel Aware": false,
-                        "Local Hit Blocks": 0,
-                        "Temp Read Blocks": 0,
-                        "Local Read Blocks": 0,
-                        "Shared Hit Blocks": 276,
-                        "Shared Read Blocks": 0,
-                        "Parent Relationship": "Outer",
-                        "Temp Written Blocks": 0,
-                        "Local Dirtied Blocks": 0,
-                        "Local Written Blocks": 0,
-                        "Shared Dirtied Blocks": 0,
-                        "Shared Written Blocks": 0
-                    },
-                    {
-                        "Plans": [
-                            {
-                                "Alias": "v",
-                                "Disabled": false,
-                                "Node Type": "Index Scan",
-                                "Plan Rows": 97,
-                                "Index Name": "lf_verification_pending_uq",
-                                "Plan Width": 56,
-                                "Total Cost": 145.10,
-                                "Actual Rows": 97.00,
-                                "Actual Loops": 1,
-                                "Startup Cost": 0.27,
-                                "Async Capable": false,
-                                "Relation Name": "lf_verifications",
-                                "Index Searches": 1,
-                                "Parallel Aware": false,
-                                "Scan Direction": "Forward",
-                                "Local Hit Blocks": 0,
-                                "Temp Read Blocks": 0,
-                                "Local Read Blocks": 0,
-                                "Shared Hit Blocks": 84,
-                                "Shared Read Blocks": 0,
-                                "Parent Relationship": "Outer",
-                                "Temp Written Blocks": 0,
-                                "Local Dirtied Blocks": 0,
-                                "Local Written Blocks": 0,
-                                "Shared Dirtied Blocks": 0,
-                                "Shared Written Blocks": 0
-                            }
-                        ],
-                        "Disabled": false,
-                        "Node Type": "Hash",
-                        "Plan Rows": 97,
-                        "Plan Width": 56,
-                        "Total Cost": 145.10,
-                        "Actual Rows": 97.00,
-                        "Actual Loops": 1,
-                        "Hash Batches": 1,
-                        "Hash Buckets": 1024,
-                        "Startup Cost": 145.10,
-                        "Async Capable": false,
-                        "Parallel Aware": false,
-                        "Local Hit Blocks": 0,
-                        "Temp Read Blocks": 0,
-                        "Local Read Blocks": 0,
-                        "Peak Memory Usage": 14,
-                        "Shared Hit Blocks": 84,
-                        "Shared Read Blocks": 0,
-                        "Parent Relationship": "Inner",
-                        "Temp Written Blocks": 0,
-                        "Local Dirtied Blocks": 0,
-                        "Local Written Blocks": 0,
-                        "Original Hash Batches": 1,
-                        "Original Hash Buckets": 1024,
-                        "Shared Dirtied Blocks": 0,
-                        "Shared Written Blocks": 0
-                    }
-                ],
-                "Disabled": false,
-                "Hash Cond": "(u.id = v.user_id)",
-                "Join Type": "Inner",
-                "Node Type": "Hash Join",
-                "Plan Rows": 97,
-                "Plan Width": 85,
-                "Total Cost": 534.70,
-                "Actual Rows": 97.00,
-                "Actual Loops": 1,
-                "Inner Unique": false,
-                "Startup Cost": 146.31,
-                "Async Capable": false,
-                "Parallel Aware": false,
-                "Local Hit Blocks": 0,
-                "Temp Read Blocks": 0,
-                "Local Read Blocks": 0,
-                "Shared Hit Blocks": 360,
-                "Shared Read Blocks": 0,
-                "Parent Relationship": "Outer",
-                "Temp Written Blocks": 0,
-                "Local Dirtied Blocks": 0,
-                "Local Written Blocks": 0,
-                "Shared Dirtied Blocks": 0,
-                "Shared Written Blocks": 0
-            }
-        ],
-        "Disabled": false,
-        "Sort Key": [
-            "v.id"
-        ],
-        "Node Type": "Sort",
-        "Plan Rows": 97,
-        "Plan Width": 85,
-        "Total Cost": 538.14,
-        "Actual Rows": 97.00,
-        "Sort Method": "quicksort",
-        "Actual Loops": 1,
-        "Startup Cost": 537.90,
-        "Async Capable": false,
-        "Parallel Aware": false,
-        "Sort Space Type": "Memory",
-        "Sort Space Used": 31,
-        "Local Hit Blocks": 0,
-        "Temp Read Blocks": 0,
-        "Local Read Blocks": 0,
-        "Shared Hit Blocks": 360,
-        "Shared Read Blocks": 0,
-        "Temp Written Blocks": 0,
-        "Local Dirtied Blocks": 0,
-        "Local Written Blocks": 0,
-        "Shared Dirtied Blocks": 0,
-        "Shared Written Blocks": 0
-    },
-    "Planning": {
-        "Local Hit Blocks": 0,
-        "Temp Read Blocks": 0,
-        "Local Read Blocks": 0,
-        "Shared Hit Blocks": 6,
-        "Shared Read Blocks": 0,
-        "Temp Written Blocks": 0,
-        "Local Dirtied Blocks": 0,
-        "Local Written Blocks": 0,
-        "Shared Dirtied Blocks": 0,
-        "Shared Written Blocks": 0
-    },
-    "Triggers": [
-    ],
-    "Planning Time": 0.050,
-    "Execution Time": 1.364
-}
-2 lf_refresh_user_idx WITH INDEX
+1 lf_refresh_user_idx WITH INDEX
 {
     "Plan": {
         "Alias": "lf_refresh_tokens",
@@ -424,10 +103,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.011,
-    "Execution Time": 0.003
+    "Planning Time": 0.014,
+    "Execution Time": 0.004
 }
-2 lf_refresh_user_idx WITHOUT INDEX
+1 lf_refresh_user_idx WITHOUT INDEX
 {
     "Plan": {
         "Alias": "lf_refresh_tokens",
@@ -469,10 +148,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.013,
-    "Execution Time": 4.150
+    "Planning Time": 0.028,
+    "Execution Time": 5.727
 }
-3 lf_verification_token_user_idx WITH INDEX
+2 lf_verification_token_user_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -544,10 +223,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.019,
-    "Execution Time": 0.005
+    "Planning Time": 0.030,
+    "Execution Time": 0.008
 }
-3 lf_verification_token_user_idx WITHOUT INDEX
+2 lf_verification_token_user_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -615,10 +294,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.024,
-    "Execution Time": 4.417
+    "Planning Time": 0.082,
+    "Execution Time": 6.745
 }
-4 lf_subscription_access_idx WITH INDEX
+3 lf_subscription_access_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -691,10 +370,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.018,
-    "Execution Time": 0.005
+    "Planning Time": 0.027,
+    "Execution Time": 0.007
 }
-4 lf_subscription_access_idx WITHOUT INDEX
+3 lf_subscription_access_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -762,10 +441,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.014,
-    "Execution Time": 0.008
+    "Planning Time": 0.021,
+    "Execution Time": 0.012
 }
-5 lf_payment_user_idx WITH INDEX
+4 lf_payment_user_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -957,10 +636,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.029,
-    "Execution Time": 0.015
+    "Planning Time": 0.054,
+    "Execution Time": 0.029
 }
-5 lf_payment_user_idx WITHOUT INDEX
+4 lf_payment_user_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -1122,10 +801,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.040,
-    "Execution Time": 2.069
+    "Planning Time": 0.099,
+    "Execution Time": 4.039
 }
-6 lf_listing_author_idx WITH INDEX
+5 lf_listing_author_idx WITH INDEX
 {
     "Plan": {
         "Alias": "lf_listings",
@@ -1170,10 +849,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.017,
-    "Execution Time": 0.005
+    "Planning Time": 0.027,
+    "Execution Time": 0.008
 }
-6 lf_listing_author_idx WITHOUT INDEX
+5 lf_listing_author_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -1246,10 +925,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.038,
-    "Execution Time": 7.093
+    "Planning Time": 0.074,
+    "Execution Time": 9.253
 }
-7 lf_listing_moderation_idx WITH INDEX
+6 lf_listing_moderation_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -1263,10 +942,10 @@ REPRESENTATIVE_PLANS
                                         "Alias": "l",
                                         "Disabled": false,
                                         "Node Type": "Index Scan",
-                                        "Plan Rows": 235,
+                                        "Plan Rows": 219,
                                         "Index Name": "lf_listing_moderation_idx",
                                         "Plan Width": 151,
-                                        "Total Cost": 25.68,
+                                        "Total Cost": 24.43,
                                         "Actual Rows": 222.00,
                                         "Actual Loops": 1,
                                         "Startup Cost": 0.14,
@@ -1347,9 +1026,9 @@ REPRESENTATIVE_PLANS
                                 "Hash Cond": "(l.author_id = u.id)",
                                 "Join Type": "Inner",
                                 "Node Type": "Hash Join",
-                                "Plan Rows": 235,
+                                "Plan Rows": 219,
                                 "Plan Width": 164,
-                                "Total Cost": 484.61,
+                                "Total Cost": 483.32,
                                 "Actual Rows": 222.00,
                                 "Actual Loops": 1,
                                 "Inner Unique": true,
@@ -1378,7 +1057,7 @@ REPRESENTATIVE_PLANS
                                         "Index Cond": "(id = l.category_id)",
                                         "Index Name": "lf_categories_pkey",
                                         "Plan Width": 186,
-                                        "Total Cost": 0.37,
+                                        "Total Cost": 0.38,
                                         "Actual Rows": 1.00,
                                         "Actual Loops": 4,
                                         "Startup Cost": 0.15,
@@ -1408,7 +1087,7 @@ REPRESENTATIVE_PLANS
                                 "Cache Hits": 218,
                                 "Cache Mode": "logical",
                                 "Plan Width": 186,
-                                "Total Cost": 0.38,
+                                "Total Cost": 0.39,
                                 "Actual Rows": 1.00,
                                 "Actual Loops": 222,
                                 "Cache Misses": 4,
@@ -1434,9 +1113,9 @@ REPRESENTATIVE_PLANS
                         "Disabled": false,
                         "Join Type": "Inner",
                         "Node Type": "Nested Loop",
-                        "Plan Rows": 235,
+                        "Plan Rows": 219,
                         "Plan Width": 334,
-                        "Total Cost": 492.31,
+                        "Total Cost": 490.69,
                         "Actual Rows": 222.00,
                         "Actual Loops": 1,
                         "Inner Unique": true,
@@ -1515,9 +1194,9 @@ REPRESENTATIVE_PLANS
                 "Hash Cond": "(l.location_id = p.id)",
                 "Join Type": "Inner",
                 "Node Type": "Hash Join",
-                "Plan Rows": 235,
+                "Plan Rows": 219,
                 "Plan Width": 360,
-                "Total Cost": 497.71,
+                "Total Cost": 496.05,
                 "Actual Rows": 222.00,
                 "Actual Loops": 1,
                 "Inner Unique": true,
@@ -1542,13 +1221,13 @@ REPRESENTATIVE_PLANS
             "l.id"
         ],
         "Node Type": "Sort",
-        "Plan Rows": 235,
+        "Plan Rows": 219,
         "Plan Width": 360,
-        "Total Cost": 507.55,
+        "Total Cost": 505.11,
         "Actual Rows": 222.00,
         "Sort Method": "quicksort",
         "Actual Loops": 1,
-        "Startup Cost": 506.97,
+        "Startup Cost": 504.57,
         "Async Capable": false,
         "Parallel Aware": false,
         "Sort Space Type": "Memory",
@@ -1578,10 +1257,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.183,
-    "Execution Time": 1.721
+    "Planning Time": 0.199,
+    "Execution Time": 1.966
 }
-7 lf_listing_moderation_idx WITHOUT INDEX
+6 lf_listing_moderation_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -1596,7 +1275,7 @@ REPRESENTATIVE_PLANS
                                         "Filter": "((state)::text = 'pending'::text)",
                                         "Disabled": false,
                                         "Node Type": "Seq Scan",
-                                        "Plan Rows": 235,
+                                        "Plan Rows": 219,
                                         "Plan Width": 151,
                                         "Total Cost": 4506.09,
                                         "Actual Rows": 222.00,
@@ -1678,9 +1357,9 @@ REPRESENTATIVE_PLANS
                                 "Hash Cond": "(l.author_id = u.id)",
                                 "Join Type": "Inner",
                                 "Node Type": "Hash Join",
-                                "Plan Rows": 235,
+                                "Plan Rows": 219,
                                 "Plan Width": 164,
-                                "Total Cost": 4965.02,
+                                "Total Cost": 4964.98,
                                 "Actual Rows": 222.00,
                                 "Actual Loops": 1,
                                 "Inner Unique": true,
@@ -1709,7 +1388,7 @@ REPRESENTATIVE_PLANS
                                         "Index Cond": "(id = l.category_id)",
                                         "Index Name": "lf_categories_pkey",
                                         "Plan Width": 186,
-                                        "Total Cost": 0.37,
+                                        "Total Cost": 0.38,
                                         "Actual Rows": 1.00,
                                         "Actual Loops": 4,
                                         "Startup Cost": 0.15,
@@ -1739,7 +1418,7 @@ REPRESENTATIVE_PLANS
                                 "Cache Hits": 218,
                                 "Cache Mode": "logical",
                                 "Plan Width": 186,
-                                "Total Cost": 0.38,
+                                "Total Cost": 0.39,
                                 "Actual Rows": 1.00,
                                 "Actual Loops": 222,
                                 "Cache Misses": 4,
@@ -1765,9 +1444,9 @@ REPRESENTATIVE_PLANS
                         "Disabled": false,
                         "Join Type": "Inner",
                         "Node Type": "Nested Loop",
-                        "Plan Rows": 235,
+                        "Plan Rows": 219,
                         "Plan Width": 334,
-                        "Total Cost": 4972.71,
+                        "Total Cost": 4972.34,
                         "Actual Rows": 222.00,
                         "Actual Loops": 1,
                         "Inner Unique": true,
@@ -1852,9 +1531,9 @@ REPRESENTATIVE_PLANS
                 "Disabled": false,
                 "Join Type": "Inner",
                 "Node Type": "Nested Loop",
-                "Plan Rows": 235,
+                "Plan Rows": 219,
                 "Plan Width": 360,
-                "Total Cost": 5002.55,
+                "Total Cost": 5001.60,
                 "Actual Rows": 222.00,
                 "Actual Loops": 1,
                 "Inner Unique": true,
@@ -1879,13 +1558,13 @@ REPRESENTATIVE_PLANS
             "l.id"
         ],
         "Node Type": "Sort",
-        "Plan Rows": 235,
+        "Plan Rows": 219,
         "Plan Width": 360,
-        "Total Cost": 5012.40,
+        "Total Cost": 5010.66,
         "Actual Rows": 222.00,
         "Sort Method": "quicksort",
         "Actual Loops": 1,
-        "Startup Cost": 5011.81,
+        "Startup Cost": 5010.11,
         "Async Capable": false,
         "Parallel Aware": false,
         "Sort Space Type": "Memory",
@@ -1915,10 +1594,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.294,
-    "Execution Time": 12.903
+    "Planning Time": 0.267,
+    "Execution Time": 12.615
 }
-8 lf_listing_search_idx WITH INDEX
+7 lf_listing_search_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -1928,11 +1607,11 @@ REPRESENTATIVE_PLANS
                         "Alias": "lf_listings",
                         "Disabled": false,
                         "Node Type": "Index Scan",
-                        "Plan Rows": 15,
+                        "Plan Rows": 17,
                         "Index Cond": "(((kind)::text = 'found'::text) AND (category_id = 4) AND (event_at >= (transaction_timestamp() - '120 days'::interval)) AND (event_at <= (transaction_timestamp() - '119 days'::interval)))",
                         "Index Name": "lf_listing_search_idx",
                         "Plan Width": 66,
-                        "Total Cost": 54.94,
+                        "Total Cost": 61.53,
                         "Actual Rows": 14.00,
                         "Actual Loops": 1,
                         "Startup Cost": 0.29,
@@ -1960,13 +1639,13 @@ REPRESENTATIVE_PLANS
                     "id DESC"
                 ],
                 "Node Type": "Sort",
-                "Plan Rows": 15,
+                "Plan Rows": 17,
                 "Plan Width": 66,
-                "Total Cost": 55.27,
+                "Total Cost": 61.92,
                 "Actual Rows": 14.00,
                 "Sort Method": "quicksort",
                 "Actual Loops": 1,
-                "Startup Cost": 55.23,
+                "Startup Cost": 61.87,
                 "Async Capable": false,
                 "Parallel Aware": false,
                 "Sort Space Type": "Memory",
@@ -1986,12 +1665,12 @@ REPRESENTATIVE_PLANS
         ],
         "Disabled": false,
         "Node Type": "Limit",
-        "Plan Rows": 15,
+        "Plan Rows": 17,
         "Plan Width": 66,
-        "Total Cost": 55.27,
+        "Total Cost": 61.92,
         "Actual Rows": 14.00,
         "Actual Loops": 1,
-        "Startup Cost": 55.23,
+        "Startup Cost": 61.87,
         "Async Capable": false,
         "Parallel Aware": false,
         "Local Hit Blocks": 0,
@@ -2022,7 +1701,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.053,
     "Execution Time": 0.016
 }
-8 lf_listing_search_idx WITHOUT INDEX
+7 lf_listing_search_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -2034,11 +1713,11 @@ REPRESENTATIVE_PLANS
                             {
                                 "Disabled": false,
                                 "Node Type": "Bitmap Index Scan",
-                                "Plan Rows": 92,
+                                "Plan Rows": 101,
                                 "Index Cond": "((event_at >= (transaction_timestamp() - '120 days'::interval)) AND (event_at <= (transaction_timestamp() - '119 days'::interval)))",
                                 "Index Name": "lf_listing_place_idx",
                                 "Plan Width": 0,
-                                "Total Cost": 461.41,
+                                "Total Cost": 459.06,
                                 "Actual Rows": 96.00,
                                 "Actual Loops": 1,
                                 "Startup Cost": 0.00,
@@ -2061,13 +1740,13 @@ REPRESENTATIVE_PLANS
                         "Filter": "(((kind)::text = 'found'::text) AND (category_id = 4))",
                         "Disabled": false,
                         "Node Type": "Bitmap Heap Scan",
-                        "Plan Rows": 15,
+                        "Plan Rows": 17,
                         "Plan Width": 66,
-                        "Total Cost": 784.42,
+                        "Total Cost": 811.68,
                         "Actual Rows": 14.00,
                         "Actual Loops": 1,
                         "Recheck Cond": "((event_at >= (transaction_timestamp() - '120 days'::interval)) AND (event_at <= (transaction_timestamp() - '119 days'::interval)) AND ((state)::text = 'published'::text))",
-                        "Startup Cost": 461.41,
+                        "Startup Cost": 459.06,
                         "Async Capable": false,
                         "Relation Name": "lf_listings",
                         "Parallel Aware": false,
@@ -2093,13 +1772,13 @@ REPRESENTATIVE_PLANS
                     "id DESC"
                 ],
                 "Node Type": "Sort",
-                "Plan Rows": 15,
+                "Plan Rows": 17,
                 "Plan Width": 66,
-                "Total Cost": 784.75,
+                "Total Cost": 812.07,
                 "Actual Rows": 14.00,
                 "Sort Method": "quicksort",
                 "Actual Loops": 1,
-                "Startup Cost": 784.71,
+                "Startup Cost": 812.02,
                 "Async Capable": false,
                 "Parallel Aware": false,
                 "Sort Space Type": "Memory",
@@ -2119,12 +1798,12 @@ REPRESENTATIVE_PLANS
         ],
         "Disabled": false,
         "Node Type": "Limit",
-        "Plan Rows": 15,
+        "Plan Rows": 17,
         "Plan Width": 66,
-        "Total Cost": 784.75,
+        "Total Cost": 812.07,
         "Actual Rows": 14.00,
         "Actual Loops": 1,
-        "Startup Cost": 784.71,
+        "Startup Cost": 812.02,
         "Async Capable": false,
         "Parallel Aware": false,
         "Local Hit Blocks": 0,
@@ -2152,10 +1831,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.044,
-    "Execution Time": 0.384
+    "Planning Time": 0.082,
+    "Execution Time": 0.410
 }
-9 lf_listing_place_idx WITH INDEX
+8 lf_listing_place_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -2167,11 +1846,11 @@ REPRESENTATIVE_PLANS
                             {
                                 "Disabled": false,
                                 "Node Type": "Bitmap Index Scan",
-                                "Plan Rows": 15,
+                                "Plan Rows": 16,
                                 "Index Cond": "((location_id = 48) AND (event_at >= (transaction_timestamp() - '130 days'::interval)) AND (event_at <= (transaction_timestamp() - '110 days'::interval)))",
                                 "Index Name": "lf_listing_place_idx",
                                 "Plan Width": 0,
-                                "Total Cost": 4.48,
+                                "Total Cost": 4.50,
                                 "Actual Rows": 15.00,
                                 "Actual Loops": 1,
                                 "Startup Cost": 0.00,
@@ -2193,13 +1872,13 @@ REPRESENTATIVE_PLANS
                         ],
                         "Disabled": false,
                         "Node Type": "Bitmap Heap Scan",
-                        "Plan Rows": 15,
+                        "Plan Rows": 16,
                         "Plan Width": 66,
-                        "Total Cost": 61.99,
+                        "Total Cost": 65.74,
                         "Actual Rows": 15.00,
                         "Actual Loops": 1,
                         "Recheck Cond": "((location_id = 48) AND (event_at >= (transaction_timestamp() - '130 days'::interval)) AND (event_at <= (transaction_timestamp() - '110 days'::interval)) AND ((state)::text = 'published'::text))",
-                        "Startup Cost": 4.49,
+                        "Startup Cost": 4.50,
                         "Async Capable": false,
                         "Relation Name": "lf_listings",
                         "Parallel Aware": false,
@@ -2224,13 +1903,13 @@ REPRESENTATIVE_PLANS
                     "id DESC"
                 ],
                 "Node Type": "Sort",
-                "Plan Rows": 15,
+                "Plan Rows": 16,
                 "Plan Width": 66,
-                "Total Cost": 62.32,
+                "Total Cost": 66.10,
                 "Actual Rows": 15.00,
                 "Sort Method": "quicksort",
                 "Actual Loops": 1,
-                "Startup Cost": 62.29,
+                "Startup Cost": 66.06,
                 "Async Capable": false,
                 "Parallel Aware": false,
                 "Sort Space Type": "Memory",
@@ -2250,12 +1929,12 @@ REPRESENTATIVE_PLANS
         ],
         "Disabled": false,
         "Node Type": "Limit",
-        "Plan Rows": 15,
+        "Plan Rows": 16,
         "Plan Width": 66,
-        "Total Cost": 62.32,
+        "Total Cost": 66.10,
         "Actual Rows": 15.00,
         "Actual Loops": 1,
-        "Startup Cost": 62.29,
+        "Startup Cost": 66.06,
         "Async Capable": false,
         "Parallel Aware": false,
         "Local Hit Blocks": 0,
@@ -2286,7 +1965,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.050,
     "Execution Time": 0.017
 }
-9 lf_listing_place_idx WITHOUT INDEX
+8 lf_listing_place_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -2295,10 +1974,10 @@ REPRESENTATIVE_PLANS
                 "Filter": "((location_id = 48) AND (event_at >= (transaction_timestamp() - '130 days'::interval)) AND (event_at <= (transaction_timestamp() - '110 days'::interval)))",
                 "Disabled": false,
                 "Node Type": "Index Scan",
-                "Plan Rows": 15,
+                "Plan Rows": 16,
                 "Index Name": "lf_listing_feed_idx",
                 "Plan Width": 66,
-                "Total Cost": 1557.03,
+                "Total Cost": 1539.26,
                 "Actual Rows": 15.00,
                 "Actual Loops": 1,
                 "Startup Cost": 0.29,
@@ -2323,9 +2002,9 @@ REPRESENTATIVE_PLANS
         ],
         "Disabled": false,
         "Node Type": "Limit",
-        "Plan Rows": 15,
+        "Plan Rows": 16,
         "Plan Width": 66,
-        "Total Cost": 1557.03,
+        "Total Cost": 1539.26,
         "Actual Rows": 15.00,
         "Actual Loops": 1,
         "Startup Cost": 0.29,
@@ -2356,10 +2035,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.047,
-    "Execution Time": 2.153
+    "Planning Time": 0.051,
+    "Execution Time": 2.113
 }
-10 lf_listing_feed_idx WITH INDEX
+9 lf_listing_feed_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -2367,11 +2046,11 @@ REPRESENTATIVE_PLANS
                 "Alias": "lf_listings",
                 "Disabled": false,
                 "Node Type": "Index Scan",
-                "Plan Rows": 10033,
+                "Plan Rows": 9927,
                 "Index Cond": "(id < 50007)",
                 "Index Name": "lf_listing_feed_idx",
                 "Plan Width": 66,
-                "Total Cost": 823.00,
+                "Total Cost": 816.01,
                 "Actual Rows": 20.00,
                 "Actual Loops": 1,
                 "Startup Cost": 0.29,
@@ -2432,7 +2111,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.035,
     "Execution Time": 0.010
 }
-10 lf_listing_feed_idx WITHOUT INDEX
+9 lf_listing_feed_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -2441,11 +2120,11 @@ REPRESENTATIVE_PLANS
                 "Filter": "((state)::text = 'published'::text)",
                 "Disabled": false,
                 "Node Type": "Index Scan",
-                "Plan Rows": 10033,
+                "Plan Rows": 9927,
                 "Index Cond": "(id < 50007)",
                 "Index Name": "lf_listings_pkey",
                 "Plan Width": 66,
-                "Total Cost": 3735.94,
+                "Total Cost": 3752.79,
                 "Actual Rows": 20.00,
                 "Actual Loops": 1,
                 "Startup Cost": 0.29,
@@ -2473,7 +2152,7 @@ REPRESENTATIVE_PLANS
         "Node Type": "Limit",
         "Plan Rows": 20,
         "Plan Width": 66,
-        "Total Cost": 7.74,
+        "Total Cost": 7.85,
         "Actual Rows": 20.00,
         "Actual Loops": 1,
         "Startup Cost": 0.29,
@@ -2507,7 +2186,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.030,
     "Execution Time": 0.021
 }
-11 lf_listing_text_idx WITH INDEX
+10 lf_listing_text_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -2519,7 +2198,7 @@ REPRESENTATIVE_PLANS
                             {
                                 "Disabled": false,
                                 "Node Type": "Bitmap Index Scan",
-                                "Plan Rows": 18,
+                                "Plan Rows": 21,
                                 "Index Cond": "(search_vector @@ '''термос'''::tsquery)",
                                 "Index Name": "lf_listing_text_idx",
                                 "Plan Width": 0,
@@ -2545,13 +2224,13 @@ REPRESENTATIVE_PLANS
                         ],
                         "Disabled": false,
                         "Node Type": "Bitmap Heap Scan",
-                        "Plan Rows": 18,
+                        "Plan Rows": 21,
                         "Plan Width": 66,
-                        "Total Cost": 85.51,
+                        "Total Cost": 96.55,
                         "Actual Rows": 21.00,
                         "Actual Loops": 1,
                         "Recheck Cond": "((search_vector @@ '''термос'''::tsquery) AND ((state)::text = 'published'::text))",
-                        "Startup Cost": 17.11,
+                        "Startup Cost": 17.12,
                         "Async Capable": false,
                         "Relation Name": "lf_listings",
                         "Parallel Aware": false,
@@ -2576,13 +2255,13 @@ REPRESENTATIVE_PLANS
                     "id DESC"
                 ],
                 "Node Type": "Sort",
-                "Plan Rows": 18,
+                "Plan Rows": 21,
                 "Plan Width": 66,
-                "Total Cost": 85.93,
+                "Total Cost": 97.07,
                 "Actual Rows": 20.00,
                 "Sort Method": "quicksort",
                 "Actual Loops": 1,
-                "Startup Cost": 85.89,
+                "Startup Cost": 97.02,
                 "Async Capable": false,
                 "Parallel Aware": false,
                 "Sort Space Type": "Memory",
@@ -2602,12 +2281,12 @@ REPRESENTATIVE_PLANS
         ],
         "Disabled": false,
         "Node Type": "Limit",
-        "Plan Rows": 18,
+        "Plan Rows": 20,
         "Plan Width": 66,
-        "Total Cost": 85.93,
+        "Total Cost": 97.07,
         "Actual Rows": 20.00,
         "Actual Loops": 1,
-        "Startup Cost": 85.89,
+        "Startup Cost": 97.02,
         "Async Capable": false,
         "Parallel Aware": false,
         "Local Hit Blocks": 0,
@@ -2635,10 +2314,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.038,
+    "Planning Time": 0.036,
     "Execution Time": 0.019
 }
-11 lf_listing_text_idx WITHOUT INDEX
+10 lf_listing_text_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -2647,10 +2326,10 @@ REPRESENTATIVE_PLANS
                 "Filter": "(search_vector @@ '''термос'''::tsquery)",
                 "Disabled": false,
                 "Node Type": "Index Scan",
-                "Plan Rows": 18,
+                "Plan Rows": 21,
                 "Index Name": "lf_listing_feed_idx",
                 "Plan Width": 66,
-                "Total Cost": 1174.62,
+                "Total Cost": 1161.12,
                 "Actual Rows": 20.00,
                 "Actual Loops": 1,
                 "Startup Cost": 0.29,
@@ -2675,9 +2354,9 @@ REPRESENTATIVE_PLANS
         ],
         "Disabled": false,
         "Node Type": "Limit",
-        "Plan Rows": 18,
+        "Plan Rows": 20,
         "Plan Width": 66,
-        "Total Cost": 1174.62,
+        "Total Cost": 1105.84,
         "Actual Rows": 20.00,
         "Actual Loops": 1,
         "Startup Cost": 0.29,
@@ -2708,10 +2387,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.041,
-    "Execution Time": 2.673
+    "Planning Time": 0.038,
+    "Execution Time": 2.653
 }
-12 lf_claim_listing_idx WITH INDEX
+11 lf_claim_listing_idx WITH INDEX
 {
     "Plan": {
         "Alias": "lf_claims",
@@ -2759,7 +2438,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.024,
     "Execution Time": 0.004
 }
-12 lf_claim_listing_idx WITHOUT INDEX
+11 lf_claim_listing_idx WITHOUT INDEX
 {
     "Plan": {
         "Alias": "lf_claims",
@@ -2809,7 +2488,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.021,
     "Execution Time": 0.281
 }
-13 lf_message_history_idx WITH INDEX
+12 lf_message_history_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -2912,10 +2591,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.014,
+    "Planning Time": 0.015,
     "Execution Time": 0.010
 }
-13 lf_message_history_idx WITHOUT INDEX
+12 lf_message_history_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -2988,10 +2667,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.029,
-    "Execution Time": 5.882
+    "Planning Time": 0.030,
+    "Execution Time": 5.861
 }
-14 lf_message_sender_idx WITH INDEX
+13 lf_message_sender_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -3067,7 +2746,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.017,
     "Execution Time": 0.005
 }
-14 lf_message_sender_idx WITHOUT INDEX
+13 lf_message_sender_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -3136,22 +2815,22 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.052,
-    "Execution Time": 9.193
+    "Planning Time": 0.044,
+    "Execution Time": 9.067
 }
-15 lf_complaint_queue_idx WITH INDEX
+14 lf_complaint_queue_idx WITH INDEX
 {
     "Plan": {
         "Alias": "lf_complaints",
         "Disabled": false,
         "Node Type": "Index Scan",
-        "Plan Rows": 494,
+        "Plan Rows": 520,
         "Index Name": "lf_complaint_queue_idx",
         "Plan Width": 87,
-        "Total Cost": 37.68,
+        "Total Cost": 39.08,
         "Actual Rows": 501.00,
         "Actual Loops": 1,
-        "Startup Cost": 0.27,
+        "Startup Cost": 0.28,
         "Async Capable": false,
         "Relation Name": "lf_complaints",
         "Index Searches": 1,
@@ -3183,9 +2862,9 @@ REPRESENTATIVE_PLANS
     "Triggers": [
     ],
     "Planning Time": 0.016,
-    "Execution Time": 0.064
+    "Execution Time": 0.065
 }
-15 lf_complaint_queue_idx WITHOUT INDEX
+14 lf_complaint_queue_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -3194,7 +2873,7 @@ REPRESENTATIVE_PLANS
                 "Filter": "((state)::text = 'pending'::text)",
                 "Disabled": false,
                 "Node Type": "Seq Scan",
-                "Plan Rows": 494,
+                "Plan Rows": 520,
                 "Plan Width": 87,
                 "Total Cost": 1366.26,
                 "Actual Rows": 501.00,
@@ -3222,13 +2901,13 @@ REPRESENTATIVE_PLANS
             "id"
         ],
         "Node Type": "Sort",
-        "Plan Rows": 494,
+        "Plan Rows": 520,
         "Plan Width": 87,
-        "Total Cost": 1389.60,
+        "Total Cost": 1391.02,
         "Actual Rows": 501.00,
         "Sort Method": "quicksort",
         "Actual Loops": 1,
-        "Startup Cost": 1388.36,
+        "Startup Cost": 1389.72,
         "Async Capable": false,
         "Parallel Aware": false,
         "Sort Space Type": "Memory",
@@ -3258,10 +2937,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.017,
-    "Execution Time": 4.038
+    "Planning Time": 0.019,
+    "Execution Time": 3.984
 }
-16 lf_complaint_reporter_idx WITH INDEX
+15 lf_complaint_reporter_idx WITH INDEX
 {
     "Plan": {
         "Alias": "lf_complaints",
@@ -3271,7 +2950,7 @@ REPRESENTATIVE_PLANS
         "Index Cond": "(reporter_id = 20)",
         "Index Name": "lf_complaint_reporter_idx",
         "Plan Width": 118,
-        "Total Cost": 16.56,
+        "Total Cost": 16.62,
         "Actual Rows": 6.00,
         "Actual Loops": 1,
         "Startup Cost": 0.29,
@@ -3306,10 +2985,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.018,
+    "Planning Time": 0.014,
     "Execution Time": 0.005
 }
-16 lf_complaint_reporter_idx WITHOUT INDEX
+15 lf_complaint_reporter_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -3382,10 +3061,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.017,
-    "Execution Time": 2.221
+    "Planning Time": 0.016,
+    "Execution Time": 2.223
 }
-17 lf_complaint_listing_idx WITH INDEX
+16 lf_complaint_listing_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -3401,7 +3080,7 @@ REPRESENTATIVE_PLANS
                 "Actual Rows": 1.00,
                 "Actual Loops": 1,
                 "Heap Fetches": 1,
-                "Startup Cost": 0.27,
+                "Startup Cost": 0.28,
                 "Subplan Name": "InitPlan 1",
                 "Async Capable": false,
                 "Relation Name": "lf_complaints",
@@ -3460,7 +3139,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.022,
     "Execution Time": 0.004
 }
-17 lf_complaint_listing_idx WITHOUT INDEX
+16 lf_complaint_listing_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -3472,7 +3151,7 @@ REPRESENTATIVE_PLANS
                 "Plan Rows": 1,
                 "Index Name": "lf_complaint_queue_idx",
                 "Plan Width": 0,
-                "Total Cost": 38.92,
+                "Total Cost": 40.28,
                 "Actual Rows": 1.00,
                 "Actual Loops": 1,
                 "Startup Cost": 0.27,
@@ -3500,10 +3179,10 @@ REPRESENTATIVE_PLANS
         "Node Type": "Result",
         "Plan Rows": 1,
         "Plan Width": 1,
-        "Total Cost": 38.93,
+        "Total Cost": 40.29,
         "Actual Rows": 1.00,
         "Actual Loops": 1,
-        "Startup Cost": 38.92,
+        "Startup Cost": 40.28,
         "Async Capable": false,
         "Parallel Aware": false,
         "Local Hit Blocks": 0,
@@ -3534,7 +3213,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.015,
     "Execution Time": 0.047
 }
-18 lf_permission_applicant_idx WITH INDEX
+17 lf_permission_applicant_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -3636,10 +3315,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.061,
+    "Planning Time": 0.063,
     "Execution Time": 0.012
 }
-18 lf_permission_applicant_idx WITHOUT INDEX
+17 lf_permission_applicant_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -3769,10 +3448,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.059,
-    "Execution Time": 0.153
+    "Planning Time": 0.058,
+    "Execution Time": 0.151
 }
-19 lf_auction_due_idx WITH INDEX
+18 lf_auction_due_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -3904,7 +3583,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.043,
     "Execution Time": 0.036
 }
-19 lf_auction_due_idx WITHOUT INDEX
+18 lf_auction_due_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -4035,9 +3714,9 @@ REPRESENTATIVE_PLANS
     "Triggers": [
     ],
     "Planning Time": 0.030,
-    "Execution Time": 0.214
+    "Execution Time": 0.213
 }
-20 lf_bid_winner_idx WITH INDEX
+19 lf_bid_winner_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -4111,7 +3790,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.016,
     "Execution Time": 0.007
 }
-20 lf_bid_winner_idx WITHOUT INDEX
+19 lf_bid_winner_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -4243,7 +3922,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.013,
     "Execution Time": 0.039
 }
-21 lf_notification_user_idx WITH INDEX
+20 lf_notification_user_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -4374,7 +4053,7 @@ REPRESENTATIVE_PLANS
     "Planning Time": 0.013,
     "Execution Time": 0.010
 }
-21 lf_notification_user_idx WITHOUT INDEX
+20 lf_notification_user_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -4473,9 +4152,9 @@ REPRESENTATIVE_PLANS
     "Triggers": [
     ],
     "Planning Time": 0.012,
-    "Execution Time": 2.552
+    "Execution Time": 2.556
 }
-22 lf_outbox_pending_idx WITH INDEX
+21 lf_outbox_pending_idx WITH INDEX
 {
     "Plan": {
         "Plans": [
@@ -4486,10 +4165,10 @@ REPRESENTATIVE_PLANS
                         "Filter": "((delivered_at IS NULL) AND (next_attempt_at <= transaction_timestamp()))",
                         "Disabled": false,
                         "Node Type": "Index Scan",
-                        "Plan Rows": 549,
+                        "Plan Rows": 525,
                         "Index Name": "lf_outbox_pending_idx",
                         "Plan Width": 71,
-                        "Total Cost": 42.00,
+                        "Total Cost": 41.40,
                         "Actual Rows": 20.00,
                         "Actual Loops": 1,
                         "Startup Cost": 0.28,
@@ -4514,9 +4193,9 @@ REPRESENTATIVE_PLANS
                 ],
                 "Disabled": false,
                 "Node Type": "LockRows",
-                "Plan Rows": 549,
+                "Plan Rows": 525,
                 "Plan Width": 71,
-                "Total Cost": 47.49,
+                "Total Cost": 46.65,
                 "Actual Rows": 20.00,
                 "Actual Loops": 1,
                 "Startup Cost": 0.28,
@@ -4539,7 +4218,7 @@ REPRESENTATIVE_PLANS
         "Node Type": "Limit",
         "Plan Rows": 20,
         "Plan Width": 71,
-        "Total Cost": 2.00,
+        "Total Cost": 2.04,
         "Actual Rows": 20.00,
         "Actual Loops": 1,
         "Startup Cost": 0.28,
@@ -4570,10 +4249,10 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.017,
-    "Execution Time": 0.022
+    "Planning Time": 0.016,
+    "Execution Time": 0.021
 }
-22 lf_outbox_pending_idx WITHOUT INDEX
+21 lf_outbox_pending_idx WITHOUT INDEX
 {
     "Plan": {
         "Plans": [
@@ -4584,10 +4263,10 @@ REPRESENTATIVE_PLANS
                         "Filter": "((delivered_at IS NULL) AND (next_attempt_at <= transaction_timestamp()))",
                         "Disabled": false,
                         "Node Type": "Index Scan",
-                        "Plan Rows": 549,
+                        "Plan Rows": 525,
                         "Index Name": "lf_outbox_events_pkey",
                         "Plan Width": 71,
-                        "Total Cost": 3721.18,
+                        "Total Cost": 3721.06,
                         "Actual Rows": 20.00,
                         "Actual Loops": 1,
                         "Startup Cost": 0.29,
@@ -4612,9 +4291,9 @@ REPRESENTATIVE_PLANS
                 ],
                 "Disabled": false,
                 "Node Type": "LockRows",
-                "Plan Rows": 549,
+                "Plan Rows": 525,
                 "Plan Width": 71,
-                "Total Cost": 3726.67,
+                "Total Cost": 3726.31,
                 "Actual Rows": 20.00,
                 "Actual Loops": 1,
                 "Startup Cost": 0.29,
@@ -4637,7 +4316,7 @@ REPRESENTATIVE_PLANS
         "Node Type": "Limit",
         "Plan Rows": 20,
         "Plan Width": 71,
-        "Total Cost": 136.04,
+        "Total Cost": 142.24,
         "Actual Rows": 20.00,
         "Actual Loops": 1,
         "Startup Cost": 0.29,
@@ -4668,6 +4347,6 @@ REPRESENTATIVE_PLANS
     },
     "Triggers": [
     ],
-    "Planning Time": 0.016,
-    "Execution Time": 0.323
+    "Planning Time": 0.014,
+    "Execution Time": 0.322
 }

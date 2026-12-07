@@ -10,6 +10,7 @@ DO $$ BEGIN
    RAISE EXCEPTION 'Отсутствует маркер курсовой; обновление запрещено';
  END IF;
 END $$;
+DROP INDEX IF EXISTS :"schema".lf_verification_queue_idx;
 \ir 04_handover.sql
 \ir 05_search.sql
 \ir 06_use_cases.sql
